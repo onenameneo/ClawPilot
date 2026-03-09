@@ -15,10 +15,11 @@ export default defineConfig({
         target: GATEWAY,
         changeOrigin: true,
       },
-      '/ws': {
+      '/__claw_ws': {
         target: GATEWAY.replace(/^http/, 'ws'),
         ws: true,
         changeOrigin: true,
+        rewrite: (path: string) => path.replace(/^\/__claw_ws/, '') || '/',
       },
     },
   },

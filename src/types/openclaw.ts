@@ -4,16 +4,25 @@ export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'er
 
 // WebSocket RPC envelope
 export interface WsRequest {
+  type: 'req'
   id: string
   method: string
   params?: unknown
 }
 
 export interface WsResponse {
-  id?: string
-  method?: string  // for server-push events
-  result?: unknown
-  error?: { code: number; message: string }
+  type: 'res'
+  id: string
+  ok: boolean
+  payload?: unknown
+  error?: { code: string; message: string; details?: unknown }
+}
+
+export interface WsEvent {
+  type: 'event'
+  event: string
+  payload?: unknown
+  seq?: number
 }
 
 // Channel

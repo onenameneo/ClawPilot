@@ -1,14 +1,19 @@
 // src/lib/ws.ts
-import type { WsRequest, WsResponse } from '../types/openclaw'
+
+export type WsClientStatus = 'disconnected' | 'connecting' | 'connected' | 'error'
 
 type PendingRequest = {
-  resolve: (result: unknown) => void
+  resolve: (value: unknown) => void
   reject: (err: Error) => void
 }
 
-type EventHandler = (method: string, params: unknown) => void
+// openclaw frame types
+type ReqFrame = { type: 'req'; id: string; method: string; params?: unknown }
+type ResFrame = { type: 'res'; id: string; ok: boolean; payload?: unknown; error?: { code: string; message: string; details?: unknown } }
+type EventFrame = { type: 'event'; event: string; payload?: unknown; seq?: number }
 
-export type WsClientStatus = 'disconnected' | 'connecting' | 'connected' | 'error'
+export type GatewayEvent = { event: string; payload?: unknown; seq?: number }
+type EventHandler = (evt: GatewayEvent) => void
 
 export class GatewayWsClient {
   #url: string
@@ -20,6 +25,7 @@ export class GatewayWsClient {
   #reconnectDelay = 1000
   #status: WsClientStatus = 'disconnected'
   #onStatusChange?: (s: WsClientStatus) => void
+  #connectNonce: string | null = null
 
   constructor(
     url: string,
@@ -41,27 +47,38 @@ export class GatewayWsClient {
 
     ws.onopen = () => {
       this.#reconnectDelay = 1000
-      this.#sendRaw({ id: 'connect', method: 'connect', params: { token: this.#token } })
+      // Wait for connect.challenge event before sending connect
     }
 
     ws.onmessage = (ev) => {
-      try {
-        const msg: WsResponse = JSON.parse(ev.data as string)
-        if (msg.id === 'connect') {
-          this.#setStatus('connected')
+      let parsed: unknown
+      try { parsed = JSON.parse(ev.data as string) } catch { return }
+
+      const frame = parsed as { type?: unknown }
+
+      if (frame.type === 'event') {
+        const evt = parsed as EventFrame
+        if (evt.event === 'connect.challenge') {
+          const nonce = (evt.payload as { nonce?: string } | undefined)?.nonce ?? null
+          this.#connectNonce = nonce
+          this.#sendConnect()
           return
         }
-        if (msg.id && this.#pending.has(msg.id)) {
-          const p = this.#pending.get(msg.id)!
-          this.#pending.delete(msg.id)
-          if (msg.error) p.reject(new Error(msg.error.message))
-          else p.resolve(msg.result)
-          return
+        this.#eventHandlers.forEach(h => h({ event: evt.event, payload: evt.payload, seq: evt.seq }))
+        return
+      }
+
+      if (frame.type === 'res') {
+        const res = parsed as ResFrame
+        const pending = this.#pending.get(res.id)
+        if (!pending) return
+        this.#pending.delete(res.id)
+        if (res.ok) {
+          pending.resolve(res.payload)
+        } else {
+          pending.reject(new Error(res.error?.message ?? 'request failed'))
         }
-        if (msg.method) {
-          this.#eventHandlers.forEach(h => h(msg.method!, msg.result))
-        }
-      } catch { /* ignore parse errors */ }
+      }
     }
 
     ws.onerror = () => {
@@ -70,6 +87,7 @@ export class GatewayWsClient {
 
     ws.onclose = () => {
       this.#ws = null
+      this.#connectNonce = null
       if (this.#status !== 'disconnected') {
         this.#setStatus('error')
         this.#scheduleReconnect()
@@ -86,9 +104,14 @@ export class GatewayWsClient {
 
   call<T = unknown>(method: string, params?: unknown): Promise<T> {
     return new Promise((resolve, reject) => {
+      if (!this.#ws || this.#ws.readyState !== WebSocket.OPEN) {
+        reject(new Error('gateway not connected'))
+        return
+      }
       const id = crypto.randomUUID()
       this.#pending.set(id, { resolve: resolve as (v: unknown) => void, reject })
-      this.#sendRaw({ id, method, params })
+      const frame: ReqFrame = { type: 'req', id, method, params }
+      this.#ws.send(JSON.stringify(frame))
     })
   }
 
@@ -97,10 +120,29 @@ export class GatewayWsClient {
     return () => { this.#eventHandlers = this.#eventHandlers.filter(h => h !== handler) }
   }
 
-  #sendRaw(msg: WsRequest) {
-    if (this.#ws?.readyState === WebSocket.OPEN) {
-      this.#ws.send(JSON.stringify(msg))
+  #sendConnect() {
+    const params = {
+      minProtocol: 3,
+      maxProtocol: 3,
+      client: {
+        id: 'claw-manager',
+        version: '0.1',
+        platform: 'web',
+        mode: 'webchat',
+      },
+      role: 'operator',
+      scopes: ['operator.admin'],
+      auth: { token: this.#token },
+      nonce: this.#connectNonce,
     }
+    void this.call<{ ok: boolean }>('connect', params)
+      .then(() => {
+        this.#setStatus('connected')
+      })
+      .catch(() => {
+        this.#setStatus('error')
+        this.#ws?.close()
+      })
   }
 
   #setStatus(s: WsClientStatus) {
