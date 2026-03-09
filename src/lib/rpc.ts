@@ -1,16 +1,14 @@
 // src/lib/rpc.ts
 
 export class GatewayRpcClient {
-  #baseUrl: string
   #token: string
 
-  constructor(baseUrl: string, token: string) {
-    this.#baseUrl = baseUrl
+  constructor(token: string) {
     this.#token = token
   }
 
   async call<T = unknown>(method: string, params?: unknown): Promise<T> {
-    const res = await fetch(`${this.#baseUrl}/__openclaw/rpc`, {
+    const res = await fetch('/__openclaw/rpc', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

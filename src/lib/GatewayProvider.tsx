@@ -10,7 +10,7 @@ export function GatewayProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!config.token) return
 
-    const { wsClient } = initClients(config.url, config.token, {
+    const { wsClient } = initClients(config.token, {
       onStatusChange: setConnectionStatus,
     })
 
@@ -70,7 +70,7 @@ export function GatewayProvider({ children }: { children: React.ReactNode }) {
       unsub()
       wsClient.disconnect()
     }
-  }, [config.url, config.token, setConnectionStatus, setChannels, upsertAgentRun])
+  }, [config.token, setConnectionStatus, setChannels, upsertAgentRun])
 
   return <>{children}</>
 }

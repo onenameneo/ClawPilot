@@ -4,18 +4,15 @@ import { useGatewayStore } from '../store'
 
 export function Settings() {
   const { config, setConfig } = useGatewayStore()
-  const [url, setUrl] = useState(config.url)
   const [token, setToken] = useState(config.token)
   const [saved, setSaved] = useState(false)
 
-  // Sync if config changes externally
   useEffect(() => {
-    setUrl(config.url)
     setToken(config.token)
-  }, [config.url, config.token])
+  }, [config.token])
 
   const save = () => {
-    setConfig({ url: url.trim(), token: token.trim() })
+    setConfig({ url: config.url, token: token.trim() })
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
   }
@@ -26,17 +23,6 @@ export function Settings() {
       <p className="text-sm text-gray-500 mb-6">Configure your OpenClaw gateway connection.</p>
 
       <div className="space-y-5">
-        <div>
-          <label className="block text-sm font-medium text-gray-300 mb-1.5">Gateway URL</label>
-          <input
-            className="w-full bg-gray-900 border border-gray-700 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500/30"
-            value={url}
-            onChange={e => setUrl(e.target.value)}
-            placeholder="http://localhost:18789"
-            spellCheck={false}
-          />
-        </div>
-
         <div>
           <label className="block text-sm font-medium text-gray-300 mb-1.5">Auth Token</label>
           <input
@@ -58,6 +44,18 @@ export function Settings() {
         >
           {saved ? '✓ Saved & Connected' : 'Save & Connect'}
         </button>
+
+        <div className="border-t border-gray-800 pt-5">
+          <p className="text-xs text-gray-500 font-medium mb-1">Gateway Proxy</p>
+          <p className="text-xs text-gray-600">
+            Requests are proxied through Vite to avoid CORS. Default target:{' '}
+            <code className="text-gray-400">http://localhost:18789</code>
+          </p>
+          <p className="text-xs text-gray-600 mt-1">
+            To use a different gateway, restart with:{' '}
+            <code className="text-gray-400">VITE_OPENCLAW_URL=http://your-host pnpm dev</code>
+          </p>
+        </div>
       </div>
     </div>
   )

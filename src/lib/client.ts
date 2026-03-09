@@ -6,14 +6,15 @@ let wsClient: GatewayWsClient | null = null
 let rpcClient: GatewayRpcClient | null = null
 
 export function initClients(
-  url: string,
   token: string,
   opts?: { onStatusChange?: (s: import('./ws').WsClientStatus) => void }
 ): { wsClient: GatewayWsClient; rpcClient: GatewayRpcClient } {
   wsClient?.disconnect()
-  const wsUrl = url.replace(/^http/, 'ws') + '/ws'
+  // Use Vite dev proxy — WS connects to same host, proxy forwards to gateway
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:'
+  const wsUrl = `${proto}//${location.host}/ws`
   wsClient = new GatewayWsClient(wsUrl, token, opts)
-  rpcClient = new GatewayRpcClient(url, token)
+  rpcClient = new GatewayRpcClient(token)
   return { wsClient, rpcClient }
 }
 

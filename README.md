@@ -14,16 +14,20 @@ A React dashboard for monitoring and managing a local [OpenClaw](https://github.
 ## Setup
 
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
-Open http://localhost:5173, go to **Settings**, and enter your OpenClaw gateway URL and auth token.
+Open http://localhost:5173, go to **Settings**, and enter your auth token.
 
 Find your token in `~/.openclaw/config.yaml` or by running:
 ```bash
 openclaw gateway --verbose
 ```
+
+> Requests are proxied through Vite to avoid CORS — no browser security issues.
+> Default gateway: `http://localhost:18789`
+> Custom gateway: `VITE_OPENCLAW_URL=http://your-host pnpm dev`
 
 ## Stack
 
