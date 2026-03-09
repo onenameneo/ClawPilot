@@ -1,8 +1,8 @@
 // src/lib/GatewayProvider.tsx
 import { useEffect } from 'react'
-import { initClients, getWsClient } from './client'
+import { initClients } from './client'
 import { useGatewayStore } from '../store'
-import type { ChannelStatus, AgentRun, AgentRunEvent } from '../types/openclaw'
+import type { ChannelStatus, AgentRun } from '../types/openclaw'
 
 export function GatewayProvider({ children }: { children: React.ReactNode }) {
   const { config, setConnectionStatus, setChannels, upsertAgentRun } = useGatewayStore()
