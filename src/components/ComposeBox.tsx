@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { getWsClient } from '../lib/client'
+import { intent } from '../lib/api'
 
 interface Props {
-  sessionId: string
-  onSent?: () => void
+  sessionKey: string
+  onSent?: (message: string) => void
 }
 
-export function ComposeBox({ sessionId, onSent }: Props) {
+export function ComposeBox({ sessionKey, onSent }: Props) {
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -14,17 +14,16 @@ export function ComposeBox({ sessionId, onSent }: Props) {
   const send = async () => {
     const trimmed = text.trim()
     if (!trimmed || sending) return
-    const client = getWsClient()
-    if (!client) {
-      setError('Not connected to gateway')
-      return
-    }
     setSending(true)
     setError(null)
     try {
-      await client.call('chat', { sessionId, message: trimmed })
+      await intent('chat.send', {
+        sessionKey,
+        message: trimmed,
+        idempotencyKey: crypto.randomUUID(),
+      })
       setText('')
-      onSent?.()
+      onSent?.(trimmed)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to send')
     } finally {
@@ -40,11 +39,11 @@ export function ComposeBox({ sessionId, onSent }: Props) {
   }
 
   return (
-    <div className="border-t border-gray-800 p-3">
-      {error && <p className="text-xs text-red-400 mb-2">{error}</p>}
+    <div className="border-t border-gray-200/60 p-3">
+      {error && <p className="text-xs text-red-500 mb-2">{error}</p>}
       <div className="flex gap-2 items-end">
         <textarea
-          className="flex-1 bg-gray-900 border border-gray-700 rounded-md px-3 py-2 text-sm resize-none focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500/30"
+          className="flex-1 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:border-red-400 focus:ring-1 focus:ring-red-400/30"
           rows={2}
           placeholder="Send a message… (Enter to send, Shift+Enter for newline)"
           value={text}
@@ -55,7 +54,7 @@ export function ComposeBox({ sessionId, onSent }: Props) {
         <button
           onClick={() => void send()}
           disabled={!text.trim() || sending}
-          className="bg-orange-500 hover:bg-orange-600 active:bg-orange-700 disabled:opacity-40 disabled:cursor-not-allowed text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
+          className="bg-red-600 hover:bg-red-700 active:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer"
         >
           {sending ? '…' : 'Send'}
         </button>

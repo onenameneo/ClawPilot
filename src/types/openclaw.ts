@@ -38,20 +38,27 @@ export interface ChannelStatus {
 // Session
 export interface Session {
   id: string
+  key: string
   label?: string
   lastMessageAt?: string
   messageCount?: number
   agentId?: string
 }
 
+// Content blocks from chat.history
+export type ContentBlock =
+  | { type: 'text'; text: string }
+  | { type: 'thinking'; thinking: string }
+  | { type: 'toolCall'; id?: string; name: string; arguments: unknown }
+  | { type: 'toolResult'; toolCallId?: string; content?: Array<{ type: string; text?: string }> }
+
 export interface SessionMessage {
   id: string
-  role: 'user' | 'assistant' | 'tool'
-  content: string
-  createdAt?: string
-  toolName?: string
-  toolArgs?: unknown
-  toolResult?: unknown
+  role: 'user' | 'assistant' | 'tool' | 'toolResult'
+  content: ContentBlock[]
+  timestamp?: number
+  model?: string
+  stopReason?: string
 }
 
 export interface SessionTranscript {
@@ -64,6 +71,7 @@ export type AgentRunStatus = 'running' | 'thinking' | 'tool_call' | 'complete' |
 
 export interface AgentRun {
   id: string
+  agentId?: string
   sessionId?: string
   status: AgentRunStatus
   startedAt: number
@@ -111,4 +119,29 @@ export interface GatewayHealth {
   ok: boolean
   version?: string
   uptime?: number
+}
+
+// Agent (from workspace discovery)
+export interface Agent {
+  id: string
+  name: string
+  emoji?: string
+  workspace: string
+  hasSOUL: boolean
+  hasMemory: boolean
+  hasSkills: boolean
+}
+
+export interface AgentDetail extends Agent {
+  files: Record<string, string | null>
+}
+
+export interface SkillInfo {
+  name: string
+  description?: string
+}
+
+export interface MemoryLog {
+  date: string
+  path: string
 }

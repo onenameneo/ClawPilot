@@ -1,59 +1,53 @@
-// src/views/Settings.tsx
-import { useState, useEffect } from 'react'
 import { useGatewayStore } from '../store'
+import { useQuery } from '@tanstack/react-query'
+import { api } from '../lib/api'
 
 export function Settings() {
-  const { config, setConfig } = useGatewayStore()
-  const [token, setToken] = useState(config.token)
-  const [saved, setSaved] = useState(false)
-
-  useEffect(() => {
-    setToken(config.token)
-  }, [config.token])
-
-  const save = () => {
-    setConfig({ url: config.url, token: token.trim() })
-    setSaved(true)
-    setTimeout(() => setSaved(false), 2000)
-  }
+  const connectionStatus = useGatewayStore(s => s.connectionStatus)
+  const { data: health } = useQuery({
+    queryKey: ['health'],
+    queryFn: () => api<{ ok: boolean; version: string }>('/health'),
+    refetchInterval: 10_000,
+  })
 
   return (
     <div className="p-8 max-w-lg">
-      <h1 className="text-xl font-semibold mb-2">Settings</h1>
-      <p className="text-sm text-gray-500 mb-6">Configure your OpenClaw gateway connection.</p>
+      <h1 className="text-2xl font-bold font-heading text-gray-900 mb-2">Settings</h1>
+      <p className="text-sm text-gray-500 mb-6">Backend & gateway connection info.</p>
 
-      <div className="space-y-5">
-        <div>
-          <label className="block text-sm font-medium text-gray-300 mb-1.5">Auth Token</label>
-          <input
-            type="password"
-            className="w-full bg-gray-900 border border-gray-700 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500/30"
-            value={token}
-            onChange={e => setToken(e.target.value)}
-            placeholder="your-gateway-token"
-          />
-          <p className="text-xs text-gray-500 mt-1.5">
-            Find your token in <code className="text-orange-300 bg-gray-900 px-1 rounded">~/.openclaw/config.yaml</code> or run{' '}
-            <code className="text-orange-300 bg-gray-900 px-1 rounded">openclaw gateway --verbose</code>
+      <div className="space-y-4">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200/60 p-5">
+          <p className="text-xs text-gray-500 font-medium mb-1">Backend Status</p>
+          <p className="text-sm">
+            {health?.ok ? (
+              <span className="text-emerald-500 font-medium">Connected (v{health.version})</span>
+            ) : (
+              <span className="text-red-500 font-medium">Not reachable</span>
+            )}
           </p>
         </div>
 
-        <button
-          onClick={save}
-          className="bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white px-5 py-2 rounded-md text-sm font-medium transition-colors"
-        >
-          {saved ? '✓ Saved & Connected' : 'Save & Connect'}
-        </button>
-
-        <div className="border-t border-gray-800 pt-5">
-          <p className="text-xs text-gray-500 font-medium mb-1">Gateway Proxy</p>
-          <p className="text-xs text-gray-600">
-            Requests are proxied through Vite to avoid CORS. Default target:{' '}
-            <code className="text-gray-400">http://localhost:18789</code>
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200/60 p-5">
+          <p className="text-xs text-gray-500 font-medium mb-1">Gateway Status</p>
+          <p className="text-sm">
+            <span className={
+              connectionStatus === 'connected' ? 'text-emerald-500 font-medium' :
+              connectionStatus === 'error' ? 'text-red-500 font-medium' :
+              'text-amber-500 font-medium'
+            }>
+              {connectionStatus}
+            </span>
           </p>
-          <p className="text-xs text-gray-600 mt-1">
-            To use a different gateway, restart with:{' '}
-            <code className="text-gray-400">VITE_OPENCLAW_URL=http://your-host pnpm dev</code>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200/60 p-5">
+          <p className="text-xs text-gray-500 font-medium mb-1">Architecture</p>
+          <p className="text-xs text-gray-500">
+            The backend (Hono.js) connects to OpenClaw gateway via WebSocket. Token is server-custodied from{' '}
+            <code className="text-red-600 bg-red-50 px-1.5 rounded">~/.openclaw/openclaw.json</code>
+          </p>
+          <p className="text-xs text-gray-500 mt-2">
+            Frontend connects to backend via REST + SSE (no browser WebSocket).
           </p>
         </div>
       </div>

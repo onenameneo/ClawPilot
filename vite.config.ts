@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-const GATEWAY = process.env.VITE_OPENCLAW_URL ?? 'http://localhost:18789'
+const BACKEND = process.env.VITE_BACKEND_URL ?? 'http://localhost:3100'
 
 export default defineConfig({
   plugins: [
@@ -11,15 +11,9 @@ export default defineConfig({
   ],
   server: {
     proxy: {
-      '/__openclaw': {
-        target: GATEWAY,
+      '/api': {
+        target: BACKEND,
         changeOrigin: true,
-      },
-      '/__claw_ws': {
-        target: GATEWAY.replace(/^http/, 'ws'),
-        ws: true,
-        changeOrigin: true,
-        rewrite: (path: string) => path.replace(/^\/__claw_ws/, '') || '/',
       },
     },
   },
