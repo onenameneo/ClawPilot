@@ -22,17 +22,31 @@ export function AgentSessions() {
 
   const handleSent = (message: string) => {
     if (!activeSessionId) return
-    qc.setQueryData<SessionTranscript>(['session', activeSessionId], (old) => {
-      if (!old) return old
+    const sessionKey = activeSessionId
+    const optimisticId = `optimistic-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+
+    qc.setQueryData<SessionTranscript>(['session', sessionKey], (old) => {
       const optimistic: SessionMessage = {
-        id: `optimistic-${Date.now()}`,
+        id: optimisticId,
         role: 'user',
         content: [{ type: 'text', text: message }],
         timestamp: Date.now(),
       }
+      if (!old) {
+        return { sessionId: sessionKey, messages: [optimistic] }
+      }
       return { ...old, messages: [...old.messages, optimistic] }
     })
-    void qc.invalidateQueries({ queryKey: ['session', activeSessionId] })
+
+    return () => {
+      qc.setQueryData<SessionTranscript>(['session', sessionKey], (old) => {
+        if (!old) return old
+        return {
+          ...old,
+          messages: old.messages.filter((msg) => msg.id !== optimisticId),
+        }
+      })
+    }
   }
 
   if (isLoading) return <div className="page-wrap text-slate-500 text-sm">Loading sessions…</div>

@@ -73,6 +73,7 @@ export interface AgentRun {
   id: string
   agentId?: string
   sessionId?: string
+  sessionKey?: string
   status: AgentRunStatus
   startedAt: number
   endedAt?: number

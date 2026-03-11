@@ -45,9 +45,13 @@ export function useSessionStream(sessionKey: string | null) {
     if (!sessionKey) return
 
     // Find active runs for this session
-    const activeRun = agentRuns.find(r =>
-      r.sessionId === sessionKey && (r.status === 'running' || r.status === 'thinking' || r.status === 'tool_call')
-    )
+    const activeRun = agentRuns.find((r) => {
+      const runSession = r.sessionKey ?? r.sessionId
+      return (
+        runSession === sessionKey &&
+        (r.status === 'running' || r.status === 'thinking' || r.status === 'tool_call')
+      )
+    })
 
     if (activeRun) {
       setStreaming(true, activeRun.status)
@@ -59,9 +63,15 @@ export function useSessionStream(sessionKey: string | null) {
     }
 
     // Check for recently completed runs
-    const justCompleted = agentRuns.find(r =>
-      r.sessionId === sessionKey && r.status === 'complete' && r.endedAt && Date.now() - r.endedAt < 2000
-    )
+    const justCompleted = agentRuns.find((r) => {
+      const runSession = r.sessionKey ?? r.sessionId
+      return (
+        runSession === sessionKey &&
+        r.status === 'complete' &&
+        r.endedAt &&
+        Date.now() - r.endedAt < 2000
+      )
+    })
     if (justCompleted) {
       setStreaming(false)
       void qc.invalidateQueries({ queryKey: ['session', sessionKey] })

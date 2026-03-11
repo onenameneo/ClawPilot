@@ -21,6 +21,7 @@ export function AgentRunCard({ run }: { run: AgentRun }) {
   const [expanded, setExpanded] = useState(
     run.status !== 'complete' && run.status !== 'error'
   )
+  const sessionRef = run.sessionKey ?? run.sessionId
   const duration = run.endedAt
     ? `${((run.endedAt - run.startedAt) / 1000).toFixed(1)}s`
     : 'running…'
@@ -34,7 +35,7 @@ export function AgentRunCard({ run }: { run: AgentRun }) {
       >
         <span className={`w-2 h-2 rounded-full shrink-0 ${STATUS_DOT[run.status] ?? 'bg-gray-400'}`} />
         <span className="font-mono text-xs text-slate-600 flex-1 truncate">
-          {run.sessionId ? `session:${run.sessionId.slice(0, 8)}` : run.id.slice(0, 12)}
+          {sessionRef ? `session:${sessionRef.slice(0, 8)}` : run.id.slice(0, 12)}
         </span>
         <span className="text-xs text-slate-500 shrink-0">{duration}</span>
         {totalTokens > 0 && (

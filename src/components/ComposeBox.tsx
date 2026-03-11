@@ -3,7 +3,7 @@ import { intent } from '../lib/api'
 
 interface Props {
   sessionKey: string
-  onSent?: (message: string) => void
+  onSent?: (message: string) => void | (() => void)
 }
 
 export function ComposeBox({ sessionKey, onSent }: Props) {
@@ -16,15 +16,19 @@ export function ComposeBox({ sessionKey, onSent }: Props) {
     if (!trimmed || sending) return
     setSending(true)
     setError(null)
+    const rollback = onSent?.(trimmed)
+    setText('')
     try {
       await intent('chat.send', {
         sessionKey,
         message: trimmed,
         idempotencyKey: crypto.randomUUID(),
       })
-      setText('')
-      onSent?.(trimmed)
     } catch (e) {
+      if (typeof rollback === 'function') {
+        rollback()
+      }
+      setText(trimmed)
       setError(e instanceof Error ? e.message : 'Failed to send')
     } finally {
       setSending(false)

@@ -6,10 +6,11 @@ export function AgentActivity() {
   const { agentId } = useParams()
   const agentRuns = useGatewayStore(s => s.agentRuns)
 
-  // Filter runs for this agent (by sessionId containing agentId)
-  const runs = agentRuns.filter(r =>
-    r.sessionId?.includes(`:${agentId}:`) || r.sessionId?.startsWith(`${agentId}:`)
-  )
+  // Filter runs for this agent (prefer sessionKey, fallback to legacy sessionId)
+  const runs = agentRuns.filter((r) => {
+    const sessionRef = r.sessionKey ?? r.sessionId
+    return sessionRef?.includes(`:${agentId}:`) || sessionRef?.startsWith(`${agentId}:`)
+  })
 
   if (runs.length === 0) {
     return (
