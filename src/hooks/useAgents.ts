@@ -9,7 +9,8 @@ export function useAgents() {
       const raw = await api<{ agents: Agent[] }>('/workspace/agents')
       return raw.agents
     },
-    refetchInterval: 30_000,
+    refetchInterval: 10_000,
+    refetchOnWindowFocus: 'always',
   })
 }
 
@@ -18,6 +19,8 @@ export function useAgentDetail(agentId: string | undefined) {
     queryKey: ['agent', agentId],
     queryFn: () => api<AgentDetail>(`/workspace/agents/${agentId}`),
     enabled: !!agentId,
+    refetchInterval: 10_000,
+    refetchOnWindowFocus: 'always',
   })
 }
 

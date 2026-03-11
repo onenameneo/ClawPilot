@@ -2,8 +2,20 @@ import { Hono } from 'hono';
 import { discoverAgents, getAgentWorkspace } from '../services/agent-discovery.js';
 import { readWorkspaceFile, writeWorkspaceFile, listMemoryLogs, readMemoryLog, listWorkspaceSkills, listSharedSkills } from '../services/workspace-io.js';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve, extname } from 'node:path';
+import { readFile } from 'node:fs/promises';
 export const workspaceRoutes = new Hono();
+function contentTypeForExt(ext) {
+    switch (ext.toLowerCase()) {
+        case '.png': return 'image/png';
+        case '.jpg':
+        case '.jpeg': return 'image/jpeg';
+        case '.gif': return 'image/gif';
+        case '.webp': return 'image/webp';
+        case '.svg': return 'image/svg+xml';
+        default: return 'application/octet-stream';
+    }
+}
 // List all agents
 workspaceRoutes.get('/agents', async (c) => {
     try {
@@ -103,5 +115,37 @@ workspaceRoutes.get('/agents/:id/skills', async (c) => {
         workspace: workspaceSkills,
         shared: sharedSkills,
     });
+});
+// Resolve and stream agent avatar declared in IDENTITY.md
+workspaceRoutes.get('/agents/:id/avatar', async (c) => {
+    const agentId = c.req.param('id');
+    const workspace = getAgentWorkspace(agentId);
+    if (!workspace)
+        return c.json({ error: 'Agent not found' }, 404);
+    try {
+        const agents = await discoverAgents();
+        const agent = agents.find(a => a.id === agentId);
+        const avatar = agent?.avatar;
+        if (!avatar)
+            return c.json({ error: 'Avatar not configured' }, 404);
+        if (/^https?:\/\//i.test(avatar)) {
+            return c.redirect(avatar, 302);
+        }
+        if (avatar.startsWith('data:image/')) {
+            return c.text(avatar);
+        }
+        const avatarPath = resolve(workspace, avatar);
+        const workspaceRoot = resolve(workspace);
+        if (!avatarPath.startsWith(workspaceRoot)) {
+            return c.json({ error: 'Invalid avatar path' }, 400);
+        }
+        const buffer = await readFile(avatarPath);
+        c.header('Content-Type', contentTypeForExt(extname(avatarPath)));
+        c.header('Cache-Control', 'no-cache');
+        return c.body(buffer);
+    }
+    catch (e) {
+        return c.json({ error: e.message }, 500);
+    }
 });
 //# sourceMappingURL=workspace.js.map

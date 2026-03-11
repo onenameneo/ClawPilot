@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom'
 import { useAgents } from '../hooks/useAgents'
 import { useGatewayStore } from '../store'
 import { LayoutDashboard, Bot, Radio, BarChart3, Settings, ChevronRight, Zap } from 'lucide-react'
+import { AgentAvatar } from './AgentAvatar'
 
 const globalLinks = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -20,14 +21,14 @@ function NavItem({ to, label, icon: Icon, end }: { to: string; label: string; ic
       to={to}
       end={end}
       className={({ isActive }) =>
-        `flex items-center gap-2.5 px-3 py-2 text-[13px] rounded-xl cursor-pointer transition-all duration-200 ${
+        `group flex items-center gap-2.5 px-3 py-2.5 text-[13px] rounded-xl cursor-pointer transition-all duration-200 ${
           isActive
-            ? 'bg-red-50 text-red-600 font-semibold'
-            : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'
+            ? 'bg-red-600 text-white shadow-lg shadow-red-300/30 font-semibold'
+            : 'text-slate-800/65 hover:text-slate-800 hover:bg-white/55'
         }`
       }
     >
-      <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={1.7} />
+      <Icon className="w-[18px] h-[18px] shrink-0 transition-transform duration-200 group-hover:scale-105" strokeWidth={1.75} />
       {label}
     </NavLink>
   )
@@ -38,13 +39,13 @@ export function Sidebar() {
   const agentRuns = useGatewayStore(s => s.agentRuns)
 
   return (
-    <nav className="flex-1 py-5 px-3 flex flex-col overflow-y-auto">
+    <nav className="flex-1 py-5 px-3.5 flex flex-col overflow-y-auto">
       {/* Logo */}
-      <div className="flex items-center gap-2.5 px-3 mb-8">
-        <div className="w-8 h-8 rounded-xl bg-red-600 flex items-center justify-center shadow-md shadow-red-600/20">
+      <div className="flex items-center gap-2.5 px-2.5 mb-7">
+        <div className="w-8 h-8 rounded-xl bg-linear-to-br from-red-600 to-red-500 flex items-center justify-center shadow-md shadow-red-300/30">
           <Zap className="w-4 h-4 text-white" strokeWidth={2.5} />
         </div>
-        <span className="text-[15px] font-heading font-extrabold text-gray-900 tracking-tight">
+        <span className="text-[15px] font-heading font-extrabold text-slate-900 tracking-tight">
           Claw Manager
         </span>
       </div>
@@ -59,10 +60,10 @@ export function Sidebar() {
       {/* Agents */}
       {agents.length > 0 && (
         <div className="mt-7">
-          <div className="text-[10px] uppercase tracking-widest text-gray-400 font-semibold px-3 mb-2">
+          <div className="text-[10px] uppercase tracking-[0.22em] text-slate-400 font-semibold px-3 mb-2">
             Agents
           </div>
-          <div className="space-y-0.5">
+          <div className="space-y-1">
             {agents.map(agent => {
               const isBusy = agentRuns.some(r => r.agentId === agent.id && r.status === 'running')
               return (
@@ -70,23 +71,27 @@ export function Sidebar() {
                   key={agent.id}
                   to={`/agents/${agent.id}`}
                   className={({ isActive }) =>
-                    `flex items-center gap-2.5 px-3 py-2 text-[13px] rounded-xl cursor-pointer transition-all duration-200 ${
+                    `flex items-center gap-2.5 px-3 py-2.5 text-[13px] rounded-xl cursor-pointer transition-all duration-200 ${
                       isActive
-                        ? 'bg-red-50 text-red-600 font-semibold'
-                        : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'
+                        ? 'bg-red-600 text-white shadow-lg shadow-red-300/30 font-semibold'
+                        : 'text-slate-800/65 hover:text-slate-800 hover:bg-white/55'
                     }`
                   }
                 >
                   <div className="relative">
-                    <div className="w-5 h-5 rounded-lg bg-red-100 flex items-center justify-center shrink-0">
-                      <Bot className="w-3 h-3 text-red-500" strokeWidth={2} />
-                    </div>
+                    <AgentAvatar
+                      name={agent.name}
+                      avatarUrl={agent.avatarUrl}
+                      sizeClassName="w-5 h-5"
+                      iconClassName="w-3 h-3"
+                      className="rounded-lg bg-red-50 text-slate-600"
+                    />
                     {isBusy && (
-                      <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-white animate-pulse" />
+                      <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-red-400 ring-2 ring-white/90 animate-pulse" />
                     )}
                   </div>
                   <span className="truncate flex-1">{agent.name}</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-gray-300 shrink-0" />
+                  <ChevronRight className="w-3.5 h-3.5 text-current/45 shrink-0" />
                 </NavLink>
               )
             })}
@@ -95,7 +100,7 @@ export function Sidebar() {
       )}
 
       {/* Bottom links */}
-      <div className="mt-auto pt-4 border-t border-gray-100 space-y-0.5">
+      <div className="mt-auto pt-4 border-t border-slate-200/70 space-y-0.5">
         {bottomLinks.map(link => (
           <NavItem key={link.to} {...link} />
         ))}

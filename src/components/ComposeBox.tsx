@@ -39,11 +39,11 @@ export function ComposeBox({ sessionKey, onSent }: Props) {
   }
 
   return (
-    <div className="border-t border-gray-200/60 p-3">
-      {error && <p className="text-xs text-red-500 mb-2">{error}</p>}
+    <div className="border-t border-slate-200/70 bg-white/35 p-3">
+      {error && <p className="text-xs text-rose-500 mb-2">{error}</p>}
       <div className="flex gap-2 items-end">
         <textarea
-          className="flex-1 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:border-red-400 focus:ring-1 focus:ring-red-400/30"
+          className="soft-input flex-1 resize-none"
           rows={2}
           placeholder="Send a message… (Enter to send, Shift+Enter for newline)"
           value={text}
@@ -54,7 +54,7 @@ export function ComposeBox({ sessionKey, onSent }: Props) {
         <button
           onClick={() => void send()}
           disabled={!text.trim() || sending}
-          className="bg-red-600 hover:bg-red-700 active:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer"
+          className="soft-btn-primary disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {sending ? '…' : 'Send'}
         </button>

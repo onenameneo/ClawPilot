@@ -126,6 +126,8 @@ export interface Agent {
   id: string
   name: string
   emoji?: string
+  avatar?: string
+  avatarUrl?: string
   workspace: string
   hasSOUL: boolean
   hasMemory: boolean

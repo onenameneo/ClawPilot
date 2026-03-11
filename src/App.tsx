@@ -17,25 +17,32 @@ export default function App() {
   return (
     <BrowserRouter>
       <SSEProvider>
-        <div className="flex h-screen bg-gray-50 text-gray-900 overflow-hidden font-body">
-          <div className="flex flex-col w-60 shrink-0 bg-white/80 backdrop-blur-xl border-r border-gray-200/50">
-            <Sidebar />
-            <ConnectionBadge />
+        <div className="app-shell font-body">
+          <div className="pointer-events-none absolute inset-0 opacity-80">
+            <div className="absolute -top-28 left-[8%] h-72 w-72 rounded-full bg-red-200/35 blur-3xl" />
+            <div className="absolute top-[32%] -right-20 h-80 w-80 rounded-full bg-red-100/35 blur-3xl" />
+            <div className="absolute bottom-0 left-[38%] h-72 w-72 rounded-full bg-slate-200/35 blur-3xl" />
           </div>
-          <main className="flex-1 overflow-auto bg-linear-to-br from-gray-50 via-white to-red-50/30">
-            <Routes>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/agents" element={<AgentList />} />
-              <Route path="/agents/:agentId" element={<AgentWorkspace />}>
-                <Route index element={<AgentSessions />} />
-                <Route path="activity" element={<AgentActivity />} />
-                <Route path="settings" element={<AgentSettings />} />
-              </Route>
-              <Route path="/channels" element={<Channels />} />
-              <Route path="/usage" element={<Usage />} />
-              <Route path="/settings" element={<Settings />} />
-            </Routes>
-          </main>
+          <div className="relative flex h-full gap-3 md:gap-4 lg:gap-5 overflow-hidden">
+            <div className="panel-card flex flex-col w-[270px] shrink-0 overflow-hidden">
+              <Sidebar />
+              <ConnectionBadge />
+            </div>
+            <main className="panel-card flex-1 overflow-auto">
+              <Routes>
+                <Route path="/" element={<Dashboard />} />
+                <Route path="/agents" element={<AgentList />} />
+                <Route path="/agents/:agentId" element={<AgentWorkspace />}>
+                  <Route index element={<AgentSessions />} />
+                  <Route path="activity" element={<AgentActivity />} />
+                  <Route path="settings" element={<AgentSettings />} />
+                </Route>
+                <Route path="/channels" element={<Channels />} />
+                <Route path="/usage" element={<Usage />} />
+                <Route path="/settings" element={<Settings />} />
+              </Routes>
+            </main>
+          </div>
         </div>
       </SSEProvider>
     </BrowserRouter>

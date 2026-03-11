@@ -2,19 +2,23 @@ import { useAgents } from '../hooks/useAgents'
 import { useGatewayStore } from '../store'
 import { Link } from 'react-router-dom'
 import { Bot, Activity } from 'lucide-react'
+import { AgentAvatar } from '../components/AgentAvatar'
 
 export function AgentList() {
   const { data: agents = [], isLoading, error } = useAgents()
   const agentRuns = useGatewayStore(s => s.agentRuns)
 
-  if (isLoading) return <div className="p-6 text-gray-400 text-sm">Loading agents…</div>
-  if (error) return <div className="p-6 text-red-500 text-sm">Failed to load agents: {error.message}</div>
+  if (isLoading) return <div className="page-wrap text-slate-500 text-sm">Loading agents…</div>
+  if (error) return <div className="page-wrap text-rose-500 text-sm">Failed to load agents: {error.message}</div>
 
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold font-heading text-gray-900 mb-6">Agents</h1>
+    <div className="page-wrap">
+      <div>
+        <h1 className="page-title">Agents</h1>
+        <p className="page-subtitle mt-1">Curated list of your autonomous teammates.</p>
+      </div>
       {agents.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 text-gray-400">
+        <div className="panel-card flex flex-col items-center justify-center py-16 text-slate-500">
           <Bot className="w-10 h-10 mb-3" />
           <p className="text-sm">No agents found</p>
         </div>
@@ -29,27 +33,31 @@ export function AgentList() {
               <Link
                 key={agent.id}
                 to={`/agents/${agent.id}`}
-                className="group bg-white rounded-2xl shadow-sm border border-gray-200/60 p-5 hover:shadow-md hover:border-red-200 cursor-pointer transition-all duration-200"
+                className="group metric-card"
               >
                 <div className="flex items-center gap-3 mb-3">
                   <div className="relative">
-                    <div className="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center shrink-0">
-                      <Bot className="w-5 h-5 text-red-500" />
-                    </div>
+                    <AgentAvatar
+                      name={agent.name}
+                      avatarUrl={agent.avatarUrl}
+                      sizeClassName="w-10 h-10"
+                      iconClassName="w-5 h-5"
+                      className="rounded-xl bg-red-50 text-slate-600"
+                    />
                     {isBusy && (
-                      <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-white animate-pulse" />
+                      <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-red-400 ring-2 ring-white animate-pulse" />
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold font-heading text-gray-800 group-hover:text-red-600 transition-colors truncate">{agent.name}</div>
-                    <div className="text-[11px] text-gray-400">@{agent.id}</div>
+                    <div className="font-semibold font-heading text-slate-900 group-hover:text-slate-700 transition-colors truncate">{agent.name}</div>
+                    <div className="text-[11px] text-slate-500">@{agent.id}</div>
                   </div>
                   {isBusy && (
-                    <span className="text-[10px] font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full shrink-0">Active</span>
+                    <span className="text-[10px] font-medium text-red-600 bg-red-100 px-2 py-0.5 rounded-full shrink-0">Active</span>
                   )}
                 </div>
 
-                <div className="flex items-center gap-3 text-[11px] text-gray-400 mb-3">
+                <div className="flex items-center gap-3 text-[11px] text-slate-500 mb-3">
                   {recentCount > 0 && (
                     <span className="flex items-center gap-1">
                       <Activity className="w-3 h-3" />
@@ -59,9 +67,9 @@ export function AgentList() {
                 </div>
 
                 <div className="flex gap-1.5">
-                  {agent.hasSOUL && <span className="text-[10px] bg-red-50 text-red-600 px-1.5 py-0.5 rounded font-medium">SOUL</span>}
-                  {agent.hasMemory && <span className="text-[10px] bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded font-medium">Memory</span>}
-                  {agent.hasSkills && <span className="text-[10px] bg-emerald-50 text-emerald-600 px-1.5 py-0.5 rounded font-medium">Skills</span>}
+                  {agent.hasSOUL && <span className="soft-chip bg-red-50 text-red-700">SOUL</span>}
+                  {agent.hasMemory && <span className="soft-chip bg-slate-100 text-slate-600">Memory</span>}
+                  {agent.hasSkills && <span className="soft-chip bg-emerald-100 text-emerald-700">Skills</span>}
                 </div>
               </Link>
             )

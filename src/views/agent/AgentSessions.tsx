@@ -35,7 +35,7 @@ export function AgentSessions() {
     void qc.invalidateQueries({ queryKey: ['session', activeSessionId] })
   }
 
-  if (isLoading) return <div className="p-6 text-gray-400 text-sm">Loading sessions…</div>
+  if (isLoading) return <div className="page-wrap text-slate-500 text-sm">Loading sessions…</div>
 
   return (
     <div className="flex h-full">
@@ -50,15 +50,15 @@ export function AgentSessions() {
       <div className="flex-1 flex flex-col min-w-0">
         {!activeSessionId ? (
           <div className="flex-1 flex items-center justify-center">
-            <div className="text-center">
-              <p className="text-gray-400 text-sm">Select a session</p>
-              <p className="text-gray-400 text-xs mt-1">{sessions.length} session{sessions.length !== 1 ? 's' : ''}</p>
+            <div className="text-center panel-card px-7 py-8">
+              <p className="text-slate-700 text-sm font-medium">Select a session</p>
+              <p className="text-slate-500 text-xs mt-1">{sessions.length} session{sessions.length !== 1 ? 's' : ''}</p>
             </div>
           </div>
         ) : (
           <>
             {transcriptLoading && !transcript ? (
-              <div className="flex-1 flex items-center justify-center text-gray-400 text-sm">Loading…</div>
+              <div className="flex-1 flex items-center justify-center text-slate-500 text-sm">Loading…</div>
             ) : transcript ? (
               <ChatTranscript transcript={transcript} liveEvents={liveEvents} isStreaming={isStreaming} statusLabel={statusLabel} />
             ) : null}

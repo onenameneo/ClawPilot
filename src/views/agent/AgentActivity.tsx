@@ -13,15 +13,15 @@ export function AgentActivity() {
 
   if (runs.length === 0) {
     return (
-      <div className="p-6 text-gray-400 text-sm">
+      <div className="page-wrap text-slate-500 text-sm">
         No recent activity for this agent.
       </div>
     )
   }
 
   return (
-    <div className="p-6 space-y-3">
-      <h2 className="text-sm font-semibold text-gray-700">Recent Activity</h2>
+    <div className="page-wrap">
+      <h2 className="text-sm font-semibold text-slate-800">Recent Activity</h2>
       {runs.map(run => (
         <AgentRunCard key={run.id} run={run} />
       ))}

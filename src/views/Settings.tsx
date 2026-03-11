@@ -11,28 +11,30 @@ export function Settings() {
   })
 
   return (
-    <div className="p-8 max-w-lg">
-      <h1 className="text-2xl font-bold font-heading text-gray-900 mb-2">Settings</h1>
-      <p className="text-sm text-gray-500 mb-6">Backend & gateway connection info.</p>
+    <div className="page-wrap max-w-3xl">
+      <div>
+        <h1 className="page-title">Settings</h1>
+        <p className="page-subtitle mt-1">Backend, gateway, and runtime architecture details.</p>
+      </div>
 
       <div className="space-y-4">
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200/60 p-5">
-          <p className="text-xs text-gray-500 font-medium mb-1">Backend Status</p>
+        <div className="panel-card p-5">
+          <p className="text-xs text-slate-500 font-medium mb-1">Backend Status</p>
           <p className="text-sm">
             {health?.ok ? (
-              <span className="text-emerald-500 font-medium">Connected (v{health.version})</span>
+              <span className="text-emerald-600 font-medium">Connected (v{health.version})</span>
             ) : (
-              <span className="text-red-500 font-medium">Not reachable</span>
+              <span className="text-rose-500 font-medium">Not reachable</span>
             )}
           </p>
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200/60 p-5">
-          <p className="text-xs text-gray-500 font-medium mb-1">Gateway Status</p>
+        <div className="panel-card p-5">
+          <p className="text-xs text-slate-500 font-medium mb-1">Gateway Status</p>
           <p className="text-sm">
             <span className={
-              connectionStatus === 'connected' ? 'text-emerald-500 font-medium' :
-              connectionStatus === 'error' ? 'text-red-500 font-medium' :
+              connectionStatus === 'connected' ? 'text-emerald-600 font-medium' :
+              connectionStatus === 'error' ? 'text-rose-500 font-medium' :
               'text-amber-500 font-medium'
             }>
               {connectionStatus}
@@ -40,13 +42,13 @@ export function Settings() {
           </p>
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200/60 p-5">
-          <p className="text-xs text-gray-500 font-medium mb-1">Architecture</p>
-          <p className="text-xs text-gray-500">
+        <div className="panel-card p-5">
+          <p className="text-xs text-slate-500 font-medium mb-1">Architecture</p>
+          <p className="text-xs text-slate-600 leading-relaxed">
             The backend (Hono.js) connects to OpenClaw gateway via WebSocket. Token is server-custodied from{' '}
-            <code className="text-red-600 bg-red-50 px-1.5 rounded">~/.openclaw/openclaw.json</code>
+            <code className="text-slate-700 bg-red-50 px-1.5 rounded">~/.openclaw/openclaw.json</code>
           </p>
-          <p className="text-xs text-gray-500 mt-2">
+          <p className="text-xs text-slate-600 mt-2 leading-relaxed">
             Frontend connects to backend via REST + SSE (no browser WebSocket).
           </p>
         </div>
