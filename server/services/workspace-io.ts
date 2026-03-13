@@ -3,14 +3,14 @@ import { existsSync } from 'node:fs'
 import { join, basename } from 'node:path'
 
 /** Allowed workspace files that can be read/written */
-const ALLOWED_FILES = new Set([
+export const ALLOWED_WORKSPACE_FILES = new Set([
   'SOUL.md', 'USER.md', 'AGENTS.md', 'MEMORY.md', 'TOOLS.md',
   'IDENTITY.md', 'HEARTBEAT.md', 'BOOT.md', 'BOOTSTRAP.md',
 ])
 
 /** Read a workspace file */
 export async function readWorkspaceFile(workspacePath: string, filename: string): Promise<string | null> {
-  if (!ALLOWED_FILES.has(filename)) return null
+  if (!ALLOWED_WORKSPACE_FILES.has(filename)) return null
   const filePath = join(workspacePath, filename)
   try {
     return await readFile(filePath, 'utf-8')
@@ -21,7 +21,7 @@ export async function readWorkspaceFile(workspacePath: string, filename: string)
 
 /** Write a workspace file (atomic) */
 export async function writeWorkspaceFile(workspacePath: string, filename: string, content: string): Promise<boolean> {
-  if (!ALLOWED_FILES.has(filename)) return false
+  if (!ALLOWED_WORKSPACE_FILES.has(filename)) return false
   const filePath = join(workspacePath, filename)
   try {
     await writeFile(filePath, content, 'utf-8')

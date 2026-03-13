@@ -36,6 +36,8 @@ export interface ChannelStatus {
 }
 
 // Session
+export type SessionCategory = 'chat' | 'task' | 'system'
+
 export interface Session {
   id: string
   key: string
@@ -43,6 +45,9 @@ export interface Session {
   lastMessageAt?: string
   messageCount?: number
   agentId?: string
+  category: SessionCategory
+  kind?: string
+  chatType?: string
 }
 
 // Content blocks from chat.history

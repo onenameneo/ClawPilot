@@ -1,10 +1,26 @@
 import { Hono } from 'hono';
 import { discoverAgents, getAgentWorkspace } from '../services/agent-discovery.js';
-import { readWorkspaceFile, writeWorkspaceFile, listMemoryLogs, readMemoryLog, listWorkspaceSkills, listSharedSkills } from '../services/workspace-io.js';
+import { ALLOWED_WORKSPACE_FILES, readWorkspaceFile, writeWorkspaceFile, listMemoryLogs, readMemoryLog, listWorkspaceSkills, listSharedSkills } from '../services/workspace-io.js';
+import { getGateway } from '../gateway/connection.js';
 import { homedir } from 'node:os';
 import { join, resolve, extname } from 'node:path';
 import { readFile } from 'node:fs/promises';
 export const workspaceRoutes = new Hono();
+function parseGatewayFileContent(payload) {
+    if (!payload || typeof payload !== 'object')
+        return { content: null, missing: false };
+    const record = payload;
+    if (typeof record.content === 'string')
+        return { content: record.content, missing: false };
+    const file = record.file;
+    if (!file || typeof file !== 'object')
+        return { content: null, missing: false };
+    const fileRecord = file;
+    const missing = fileRecord.missing === true;
+    if (typeof fileRecord.content === 'string')
+        return { content: fileRecord.content, missing };
+    return { content: null, missing };
+}
 function contentTypeForExt(ext) {
     switch (ext.toLowerCase()) {
         case '.png': return 'image/png';
@@ -63,10 +79,24 @@ workspaceRoutes.get('/agents/:id/file/:filename', async (c) => {
     const workspace = getAgentWorkspace(agentId);
     if (!workspace)
         return c.json({ error: 'Agent not found' }, 404);
+    if (!ALLOWED_WORKSPACE_FILES.has(filename))
+        return c.json({ error: 'File not found or not allowed' }, 404);
+    // Prefer gateway-backed file APIs (same pattern as OpenClaw Studio); fallback to local workspace files.
+    try {
+        const result = await getGateway().call('agents.files.get', { agentId, name: filename });
+        const parsed = parseGatewayFileContent(result);
+        if (parsed.content !== null)
+            return c.json({ filename, content: parsed.content, source: 'gateway' });
+        if (parsed.missing)
+            return c.json({ error: 'File not found' }, 404);
+    }
+    catch {
+        // fall through to local fallback
+    }
     const content = await readWorkspaceFile(workspace, filename);
     if (content === null)
         return c.json({ error: 'File not found or not allowed' }, 404);
-    return c.json({ filename, content });
+    return c.json({ filename, content, source: 'workspace' });
 });
 // Write a workspace file
 workspaceRoutes.put('/agents/:id/file/:filename', async (c) => {
@@ -75,11 +105,22 @@ workspaceRoutes.put('/agents/:id/file/:filename', async (c) => {
     const workspace = getAgentWorkspace(agentId);
     if (!workspace)
         return c.json({ error: 'Agent not found' }, 404);
-    const body = await c.req.json();
-    const ok = await writeWorkspaceFile(workspace, filename, body.content);
-    if (!ok)
+    if (!ALLOWED_WORKSPACE_FILES.has(filename))
         return c.json({ error: 'Write failed or file not allowed' }, 400);
-    return c.json({ ok: true });
+    const body = await c.req.json().catch(() => ({}));
+    const content = typeof body.content === 'string' ? body.content : null;
+    if (content === null)
+        return c.json({ error: 'content must be a string' }, 400);
+    try {
+        await getGateway().call('agents.files.set', { agentId, name: filename, content });
+        return c.json({ ok: true, source: 'gateway' });
+    }
+    catch {
+        const ok = await writeWorkspaceFile(workspace, filename, content);
+        if (!ok)
+            return c.json({ error: 'Write failed or file not allowed' }, 400);
+        return c.json({ ok: true, source: 'workspace' });
+    }
 });
 // List memory logs
 workspaceRoutes.get('/agents/:id/memory', async (c) => {

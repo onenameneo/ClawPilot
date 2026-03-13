@@ -186,6 +186,8 @@ function MessageBubble({ msg }: { msg: SessionMessage }) {
   const isUser = msg.role === 'user'
   const isToolResult = msg.role === 'toolResult' || msg.role === 'tool'
   const isOptimistic = msg.id.startsWith('optimistic-')
+  const [toolOpen, setToolOpen] = useState(false)
+  const showContent = !isToolResult || toolOpen
 
   return (
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
@@ -212,18 +214,34 @@ function MessageBubble({ msg }: { msg: SessionMessage }) {
             <span className="text-[10px] text-slate-500 font-mono">{msg.model}</span>
           )}
           {msg.timestamp && (
-            <span className="text-[10px] text-slate-500 ml-auto tabular-nums">
+            <span className={`text-[10px] text-slate-500 tabular-nums ${isToolResult ? '' : 'ml-auto'}`}>
               {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </span>
+          )}
+          {isToolResult && (
+            <button
+              type="button"
+              onClick={() => setToolOpen((v) => !v)}
+              className="ml-auto inline-flex items-center gap-1 text-[10px] text-slate-500 hover:text-slate-700 cursor-pointer"
+            >
+              <ChevronDown size={12} className={`transition-transform duration-200 ${toolOpen ? 'rotate-180' : ''}`} />
+              {toolOpen ? 'Collapse' : 'Expand'}
+            </button>
           )}
         </div>
 
         {/* Content */}
-        <div className={`space-y-2 ${isUser ? 'text-slate-900' : 'text-slate-700'}`}>
-          {msg.content.map((block, i) => (
-            <ContentBlockView key={i} block={block} />
-          ))}
-        </div>
+        {showContent ? (
+          <div className={`space-y-2 ${isUser ? 'text-slate-900' : 'text-slate-700'}`}>
+            {msg.content.map((block, i) => (
+              <ContentBlockView key={i} block={block} />
+            ))}
+          </div>
+        ) : (
+          <p className="text-[12px] text-slate-500 italic">
+            Tool message collapsed ({msg.content.length} block{msg.content.length > 1 ? 's' : ''})
+          </p>
+        )}
       </div>
     </div>
   )

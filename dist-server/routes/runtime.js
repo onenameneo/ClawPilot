@@ -1,6 +1,81 @@
 import { Hono } from 'hono';
 import { getGateway, getGatewayStatus } from '../gateway/connection.js';
 export const runtimeRoutes = new Hono();
+const TASK_HINT_RE = /(cron|schedule|scheduled|timer|heartbeat|job|task|workflow|automation|定时|任务|调度|计划)/i;
+const SYSTEM_HINT_RE = /(system|daemon|internal|infra|gateway|monitor|healthcheck)/i;
+function resolveAgentIdFromSessionKey(key) {
+    const trimmed = key.trim();
+    if (!trimmed)
+        return null;
+    // Canonical OpenClaw keys: agent:<agentId>:<sessionId|main>
+    if (trimmed.startsWith('agent:')) {
+        const parts = trimmed.split(':');
+        return parts.length >= 2 && parts[1] ? parts[1] : null;
+    }
+    // Legacy keys: <agentId>:<sessionId>
+    const firstColon = trimmed.indexOf(':');
+    if (firstColon > 0)
+        return trimmed.slice(0, firstColon);
+    return null;
+}
+function parseBucket(value) {
+    if (value === 'chat' || value === 'task' || value === 'all')
+        return value;
+    return 'all';
+}
+function parseLimit(value) {
+    const n = Number(value ?? 50);
+    if (!Number.isFinite(n) || n <= 0)
+        return 50;
+    return Math.max(1, Math.min(Math.floor(n), 100));
+}
+function encodeCursor(updatedAt, key) {
+    return Buffer.from(JSON.stringify({ updatedAt, key }), 'utf8').toString('base64url');
+}
+function decodeCursor(raw) {
+    if (!raw)
+        return null;
+    try {
+        const parsed = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'));
+        if (typeof parsed.updatedAt !== 'number' || !Number.isFinite(parsed.updatedAt))
+            return null;
+        if (typeof parsed.key !== 'string' || !parsed.key.trim())
+            return null;
+        return { updatedAt: parsed.updatedAt, key: parsed.key.trim() };
+    }
+    catch {
+        return null;
+    }
+}
+function getString(record, key) {
+    const value = record[key];
+    return typeof value === 'string' ? value.trim() : '';
+}
+function getUpdatedAt(record) {
+    const value = record.updatedAt;
+    return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+function resolveSessionCategory(record) {
+    const origin = record.origin;
+    const originRecord = origin && typeof origin === 'object' ? origin : null;
+    const signal = [
+        getString(record, 'kind'),
+        getString(record, 'chatType'),
+        originRecord ? getString(originRecord, 'provider') : '',
+        originRecord ? getString(originRecord, 'surface') : '',
+        originRecord ? getString(originRecord, 'label') : '',
+        getString(record, 'displayName'),
+        getString(record, 'lastChannel'),
+        getString(record, 'key'),
+    ]
+        .filter(Boolean)
+        .join(' ');
+    if (TASK_HINT_RE.test(signal))
+        return 'task';
+    if (SYSTEM_HINT_RE.test(signal))
+        return 'system';
+    return 'chat';
+}
 // Gateway connection status
 runtimeRoutes.get('/status', (c) => {
     return c.json({ status: getGatewayStatus() });
@@ -49,10 +124,61 @@ runtimeRoutes.get('/sessions', async (c) => {
 runtimeRoutes.get('/agents/:agentId/sessions', async (c) => {
     try {
         const agentId = c.req.param('agentId');
+        const bucket = parseBucket(c.req.query('bucket'));
+        const limit = parseLimit(c.req.query('limit'));
+        const cursor = decodeCursor(c.req.query('cursor'));
         const result = await getGateway().call('sessions.list');
-        // Filter sessions by agent ID (session keys contain agent ID)
-        const filtered = result.sessions.filter(s => s.key.includes(`:${agentId}:`) || s.key.startsWith(`${agentId}:`));
-        return c.json({ sessions: filtered, count: filtered.length });
+        const sessions = Array.isArray(result.sessions) ? result.sessions : [];
+        // Filter sessions by exact parsed agent ID (avoid accidental matches like agentId=main).
+        const filtered = sessions
+            .map((s) => {
+            const key = getString(s, 'key');
+            const category = resolveSessionCategory(s);
+            return {
+                record: { ...s, key, category },
+                key,
+                category,
+                updatedAt: getUpdatedAt(s),
+                agentKey: resolveAgentIdFromSessionKey(key),
+            };
+        })
+            .filter((s) => s.agentKey === agentId);
+        const counts = {
+            chat: filtered.filter((s) => s.category === 'chat').length,
+            task: filtered.filter((s) => s.category !== 'chat').length,
+            total: filtered.length,
+        };
+        const bucketFiltered = filtered.filter((s) => {
+            if (bucket === 'chat')
+                return s.category === 'chat';
+            if (bucket === 'task')
+                return s.category !== 'chat';
+            return true;
+        });
+        bucketFiltered.sort((a, b) => {
+            if (b.updatedAt !== a.updatedAt)
+                return b.updatedAt - a.updatedAt;
+            return a.key.localeCompare(b.key);
+        });
+        const afterCursor = bucketFiltered.filter((s) => {
+            if (!cursor)
+                return true;
+            if (s.updatedAt < cursor.updatedAt)
+                return true;
+            if (s.updatedAt > cursor.updatedAt)
+                return false;
+            return s.key > cursor.key;
+        });
+        const pageWithExtra = afterCursor.slice(0, limit + 1);
+        const hasMore = pageWithExtra.length > limit;
+        const page = hasMore ? pageWithExtra.slice(0, limit) : pageWithExtra;
+        const nextCursor = hasMore ? encodeCursor(page[page.length - 1].updatedAt, page[page.length - 1].key) : null;
+        return c.json({
+            sessions: page.map((s) => s.record),
+            count: bucketFiltered.length,
+            counts,
+            nextCursor,
+        });
     }
     catch (e) {
         return c.json({ error: e.message }, 502);
