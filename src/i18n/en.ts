@@ -28,6 +28,7 @@ const en = {
   'sidebar.agents': 'Agents',
   'sidebar.expandSidebar': 'Expand sidebar',
   'sidebar.collapseSidebar': 'Collapse sidebar',
+  'sidebar.skills': 'Skills',
 
   // Connection
   'connection.connected': 'Connected',
@@ -51,6 +52,22 @@ const en = {
   'dashboard.noAgents': 'No agents found',
   'dashboard.recentRuns': '{{count}} recent runs',
   'dashboard.recentRun': '{{count}} recent run',
+  'dashboard.gatewayHealth': 'Gateway Health',
+  'dashboard.healthy': 'Healthy',
+  'dashboard.unhealthy': 'Unhealthy',
+  'dashboard.modelProviders': 'Model Providers',
+  'dashboard.connectedClients': 'Connected Clients',
+  // Dashboard agent card - live status
+  'dashboard.thinking': 'Thinking...',
+  'dashboard.calling': 'Calling: {{tool}}',
+  'dashboard.writing': 'Writing...',
+  'dashboard.idleSince': 'Idle · {{time}}',
+  'dashboard.idle': 'Idle',
+  'dashboard.nextCron': 'Next: {{time}} {{summary}}',
+  // Dashboard agent card - capability summary
+  'dashboard.skillCount': '{{count}} Skills',
+  'dashboard.memoryLabel': 'Memory',
+  'dashboard.soulLabel': 'SOUL',
 
   // Agent List
   'agentList.title': 'Agents',
@@ -58,6 +75,15 @@ const en = {
   'agentList.noAgents': 'No agents found',
   'agentList.loadingAgents': 'Loading agents…',
   'agentList.loadFailed': 'Failed to load agents: {{message}}',
+
+  // Agent CRUD
+  'agents.create': 'New Agent',
+  'agents.createTitle': 'Create Agent',
+  'agents.name': 'Agent Name',
+  'agents.emoji': 'Emoji',
+  'agents.model': 'Model',
+  'agents.delete': 'Delete',
+  'agents.deleteConfirm': 'Delete agent "{{name}}"? This cannot be undone.',
 
   // Agent Workspace tabs
   'agentWorkspace.chat': 'Chat',
@@ -102,6 +128,7 @@ const en = {
   'chat.processing': 'Processing...',
   'chat.toolResult': 'Tool Result',
   'chat.toolCollapsed': 'Tool message collapsed ({{count}} blocks)',
+  'chat.stop': 'Stop',
 
   // Compose Box
   'compose.placeholder': 'Message OpenClaw…',
@@ -133,6 +160,15 @@ const en = {
   'usage.byModel': 'By Model',
   'usage.in': 'in',
   'usage.out': 'out',
+  'usage.cacheRead': 'Cache Read',
+  'usage.cacheWrite': 'Cache Write',
+  'usage.model': 'Model',
+  'usage.provider': 'Provider',
+  'usage.cache': 'Cache',
+  'usage.cost': 'Cost',
+  'usage.period.today': 'Today',
+  'usage.period.7d': '7 Days',
+  'usage.period.30d': '30 Days',
 
   // Settings
   'settings.title': 'Settings',
@@ -144,6 +180,9 @@ const en = {
   'settings.notReachable': 'Not reachable',
   'settings.archDescription': 'The backend (Hono.js) connects to OpenClaw gateway via WebSocket. Token is server-custodied from',
   'settings.frontendNote': 'Frontend connects to backend via REST + SSE (no browser WebSocket).',
+  'settings.approvals': 'Approval Policy',
+  'settings.approvalMode': 'Mode',
+  'settings.noRules': 'No approval rules configured.',
 
   // Agent Settings
   'agentSettings.title': 'Agent Settings',
@@ -198,6 +237,24 @@ const en = {
   'agentSettings.monthly': 'Every month',
   'agentSettings.yearly': 'Every year',
   'agentSettings.timezone': ' (tz: {{tz}})',
+  // Agent Overview tab
+  'agentSettings.overview': 'Overview',
+  'agentSettings.overviewDesc': 'Agent runtime status, capabilities, and core config files.',
+  'agentSettings.profile': 'Agent Profile',
+  'agentSettings.workspacePath': 'Workspace',
+  'agentSettings.currentStatus': 'Current Status',
+  'agentSettings.runningFor': 'running for {{time}}',
+  'agentSettings.capSkills': 'Skills',
+  'agentSettings.capMemory': 'Memory',
+  'agentSettings.capCron': 'Cron',
+  'agentSettings.capCount': '{{count}}',
+  'agentSettings.capNone': 'None',
+  'agentSettings.viewFull': 'View full →',
+
+  // Cron History
+  'cron.history': 'Run History',
+  'cron.noRuns': 'No runs yet',
+  'cron.duration': 'Duration',
 
   // Time relative
   'time.lessThanMinuteAgo': 'less than a minute ago',
@@ -226,6 +283,28 @@ const en = {
 
   // Agent Run Card
   'agentRunCard.running': 'running…',
+
+
+  // Skills
+  'skills.title': 'Skills',
+  'skills.subtitle': 'All skills available across your OpenClaw installation.',
+  'skills.install': 'Install Skill',
+  'skills.update': 'Update',
+  'skills.noSkills': 'No skills found.',
+  'skills.total': 'Total',
+  'skills.ready': 'Ready',
+  'skills.searchPlaceholder': 'Search skills by name or description…',
+  'skills.filterAll': 'All',
+  'skills.filterEligible': 'Ready',
+  'skills.filterUnavailable': 'Unavailable',
+  'skills.filterManaged': 'Installed',
+  'skills.filterBundled': 'Built-in',
+  'skills.filterWorkspace': 'Workspace',
+  'skills.filterPersonal': 'Personal',
+  'skills.noMatch': 'No skills match the current filter.',
+  'skills.installLocation': 'Install location',
+  'skills.installHint': 'Skills are installed to the managed skills directory via the gateway.',
+  'skills.willInstallTo': 'Will install to',
 } as const
 
 export default en

@@ -28,6 +28,7 @@ const zh = {
   'sidebar.agents': 'Agents',
   'sidebar.expandSidebar': '展开侧栏',
   'sidebar.collapseSidebar': '收起侧栏',
+  'sidebar.skills': '技能',
 
   // Connection
   'connection.connected': '已连接',
@@ -51,6 +52,22 @@ const zh = {
   'dashboard.noAgents': '暂无 Agent',
   'dashboard.recentRuns': '{{count}} 次近期运行',
   'dashboard.recentRun': '{{count}} 次近期运行',
+  'dashboard.gatewayHealth': '网关健康',
+  'dashboard.healthy': '正常',
+  'dashboard.unhealthy': '异常',
+  'dashboard.modelProviders': '模型提供商',
+  'dashboard.connectedClients': '连接客户端',
+  // Dashboard agent card - live status
+  'dashboard.thinking': '思考中...',
+  'dashboard.calling': '调用: {{tool}}',
+  'dashboard.writing': '输出中...',
+  'dashboard.idleSince': '空闲 · {{time}}',
+  'dashboard.idle': '空闲',
+  'dashboard.nextCron': '下次: {{time}} {{summary}}',
+  // Dashboard agent card - capability summary
+  'dashboard.skillCount': '{{count}} 技能',
+  'dashboard.memoryLabel': '记忆',
+  'dashboard.soulLabel': 'SOUL',
 
   // Agent List
   'agentList.title': 'Agents',
@@ -58,6 +75,15 @@ const zh = {
   'agentList.noAgents': '暂无 Agent',
   'agentList.loadingAgents': '正在加载 Agent…',
   'agentList.loadFailed': '加载 Agent 失败：{{message}}',
+
+  // Agent CRUD
+  'agents.create': '新建 Agent',
+  'agents.createTitle': '创建 Agent',
+  'agents.name': 'Agent 名称',
+  'agents.emoji': 'Emoji',
+  'agents.model': '模型',
+  'agents.delete': '删除',
+  'agents.deleteConfirm': '确定删除 Agent「{{name}}」？此操作不可恢复。',
 
   // Agent Workspace tabs
   'agentWorkspace.chat': '会话',
@@ -102,6 +128,7 @@ const zh = {
   'chat.processing': '处理中...',
   'chat.toolResult': '工具结果',
   'chat.toolCollapsed': '工具消息已折叠（{{count}} 个内容块）',
+  'chat.stop': '停止',
 
   // Compose Box
   'compose.placeholder': '给 OpenClaw 发消息…',
@@ -133,6 +160,15 @@ const zh = {
   'usage.byModel': '按模型',
   'usage.in': '输入',
   'usage.out': '输出',
+  'usage.cacheRead': '缓存读取',
+  'usage.cacheWrite': '缓存写入',
+  'usage.model': '模型',
+  'usage.provider': '提供商',
+  'usage.cache': '缓存',
+  'usage.cost': '费用',
+  'usage.period.today': '今日',
+  'usage.period.7d': '7 天',
+  'usage.period.30d': '30 天',
 
   // Settings
   'settings.title': '设置',
@@ -144,6 +180,9 @@ const zh = {
   'settings.notReachable': '无法访问',
   'settings.archDescription': '后端（Hono.js）通过 WebSocket 连接 OpenClaw 网关。Token 由服务端从以下路径托管：',
   'settings.frontendNote': '前端通过 REST + SSE 连接后端（无浏览器 WebSocket）。',
+  'settings.approvals': '审批策略',
+  'settings.approvalMode': '模式',
+  'settings.noRules': '未配置审批规则。',
 
   // Agent Settings
   'agentSettings.title': 'Agent 设置',
@@ -198,6 +237,24 @@ const zh = {
   'agentSettings.monthly': '每月执行一次',
   'agentSettings.yearly': '每年执行一次',
   'agentSettings.timezone': '（时区：{{tz}}）',
+  // Agent Overview tab
+  'agentSettings.overview': '概览',
+  'agentSettings.overviewDesc': 'Agent 运行状态、能力概览与核心配置文件。',
+  'agentSettings.profile': 'Agent 档案',
+  'agentSettings.workspacePath': '工作区',
+  'agentSettings.currentStatus': '当前状态',
+  'agentSettings.runningFor': '已运行 {{time}}',
+  'agentSettings.capSkills': '技能',
+  'agentSettings.capMemory': '记忆',
+  'agentSettings.capCron': '定时',
+  'agentSettings.capCount': '{{count}} 个',
+  'agentSettings.capNone': '无',
+  'agentSettings.viewFull': '查看完整 →',
+
+  // Cron History
+  'cron.history': '执行历史',
+  'cron.noRuns': '暂无执行记录',
+  'cron.duration': '耗时',
 
   // Time relative
   'time.lessThanMinuteAgo': '不到 1 分钟前',
@@ -226,6 +283,28 @@ const zh = {
 
   // Agent Run Card
   'agentRunCard.running': '运行中…',
+
+
+  // Skills
+  'skills.title': '技能',
+  'skills.subtitle': '你的 OpenClaw 安装中所有可用技能一览。',
+  'skills.install': '安装技能',
+  'skills.update': '更新',
+  'skills.noSkills': '未发现任何技能。',
+  'skills.total': '总计',
+  'skills.ready': '可用',
+  'skills.searchPlaceholder': '按名称或描述搜索技能…',
+  'skills.filterAll': '全部',
+  'skills.filterEligible': '可用',
+  'skills.filterUnavailable': '不可用',
+  'skills.filterManaged': '已安装',
+  'skills.filterBundled': '内置',
+  'skills.filterWorkspace': '工作区',
+  'skills.filterPersonal': '个人',
+  'skills.noMatch': '没有匹配当前筛选条件的技能。',
+  'skills.installLocation': '安装位置',
+  'skills.installHint': '技能通过网关安装到托管技能目录。',
+  'skills.willInstallTo': '将安装到',
 } as const
 
 export default zh

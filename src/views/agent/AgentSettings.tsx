@@ -5,8 +5,12 @@ import type { TFunction } from 'i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAgentDetail, useAgentSkills, useAgentMemory, useWorkspaceFile } from '../../hooks/useAgents'
 import { useCron } from '../../hooks/useCron'
-import { FileText, Puzzle, Brain, User, Clock, Settings, Check, X, Pencil, Save, Ban } from 'lucide-react'
+import { useCronRuns } from '../../hooks/useCronRuns'
+import { FileText, Puzzle, Brain, User, Clock, Settings, LayoutDashboard, Pencil, Save, Ban, History } from 'lucide-react'
 import { api } from '../../lib/api'
+import { AgentAvatar } from '../../components/AgentAvatar'
+import { useGatewayStore } from '../../store'
+import type { AgentDetail } from '../../types/openclaw'
 
 function FilePreview({ content, placeholder = 'Not found' }: { content?: string | null; placeholder?: string }) {
   if (!content) {
@@ -23,10 +27,10 @@ function FilePreview({ content, placeholder = 'Not found' }: { content?: string 
   )
 }
 
-type SettingsTab = 'identity' | 'persona' | 'skills' | 'memory' | 'cron' | 'config'
+type SettingsTab = 'overview' | 'persona' | 'skills' | 'memory' | 'cron' | 'config'
 
 const settingsTabDefs: Array<{ id: SettingsTab; labelKey: string; descKey: string; icon: typeof FileText }> = [
-  { id: 'identity', labelKey: 'agentSettings.identity', descKey: 'agentSettings.identityDesc', icon: FileText },
+  { id: 'overview', labelKey: 'agentSettings.overview', descKey: 'agentSettings.overviewDesc', icon: LayoutDashboard },
   { id: 'persona', labelKey: 'agentSettings.persona', descKey: 'agentSettings.personaDesc', icon: User },
   { id: 'skills', labelKey: 'agentSettings.skills', descKey: 'agentSettings.skillsDesc', icon: Puzzle },
   { id: 'memory', labelKey: 'agentSettings.memory', descKey: 'agentSettings.memoryDesc', icon: Brain },
@@ -177,12 +181,13 @@ export function AgentSettings() {
   const { data: skills } = useAgentSkills(agentId)
   const { data: memoryData } = useAgentMemory(agentId)
   const { data: jobs = [] } = useCron()
-  const [activeTab, setActiveTab] = useState<SettingsTab>('identity')
+  const [activeTab, setActiveTab] = useState<SettingsTab>('overview')
+  const [expandedCronJob, setExpandedCronJob] = useState<string | null>(null)
   const [selectedLog, setSelectedLog] = useState<string | null>(null)
   const [logContent, setLogContent] = useState<string | null>(null)
   const memoryLogs = useMemo(
     () => (memoryData?.logs ? [...memoryData.logs].sort((a, b) => b.date.localeCompare(a.date)) : []),
-    [memoryData?.logs]
+    [memoryData]
   )
 
   const loadLog = async (date: string) => {
@@ -236,17 +241,39 @@ export function AgentSettings() {
           <p className="text-xs text-slate-500 mt-1">{t(settingsTabDefs.find(tab => tab.id === activeTab)?.descKey ?? '')}</p>
         </div>
 
-        {activeTab === 'identity' && (
-          <div className="space-y-4">
-            <div className="grid gap-2.5 sm:grid-cols-3">
-              <StatusBadge label="SOUL.md" ok={agent.hasSOUL} />
-              <StatusBadge label="Memory" ok={agent.hasMemory} />
-              <StatusBadge label="Skills" ok={agent.hasSkills} accent />
+        {activeTab === 'overview' && (
+          <div className="space-y-5">
+            {/* Agent Profile */}
+            <div className="flex items-center gap-4">
+              <AgentAvatar
+                name={agent.name}
+                avatarUrl={agent.avatarUrl}
+                sizeClassName="w-14 h-14"
+                iconClassName="w-7 h-7"
+                className="rounded-2xl bg-red-50 text-slate-600"
+              />
+              <div className="min-w-0">
+                <h3 className="text-base font-bold font-heading text-slate-900">{agent.name}</h3>
+                <p className="text-xs text-slate-500 mt-0.5">@{agent.id}</p>
+                <p className="text-[11px] text-slate-400 mt-0.5 truncate">{agent.workspace}</p>
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <h3 className="text-xs font-semibold text-slate-600">IDENTITY.md</h3>
-              <FilePreview content={agent.files['IDENTITY.md']} placeholder="No IDENTITY.md" />
-            </div>
+
+            {/* Current Status */}
+            <OverviewStatus agentId={agent.id} />
+
+            {/* Capability Summary */}
+            <OverviewCapabilities
+              agentId={agentId}
+              agent={agent}
+              onNavigate={setActiveTab}
+            />
+
+            {/* IDENTITY.md */}
+            <EditableWorkspaceFile agentId={agentId} filename="IDENTITY.md" />
+
+            {/* SOUL.md preview */}
+            <SoulPreview agentId={agentId} onNavigate={() => setActiveTab('persona')} />
           </div>
         )}
 
@@ -386,6 +413,20 @@ export function AgentSettings() {
                   </div>
 
                   <p className="text-slate-500">{t('agentSettings.expression')}<code className="text-[11px] text-slate-700">{schedule.display}</code></p>
+
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setExpandedCronJob(prev => prev === String((job as { id?: unknown }).id ?? index) ? null : String((job as { id?: unknown }).id ?? index))}
+                      className="text-[11px] text-slate-500 hover:text-slate-700 flex items-center gap-1 cursor-pointer"
+                    >
+                      <History className="w-3 h-3" />
+                      {t('cron.history', { defaultValue: 'History' })}
+                    </button>
+                    {expandedCronJob === String((job as { id?: unknown }).id ?? index) && (
+                      <CronRunHistory jobId={String((job as { id?: unknown }).id ?? index)} />
+                    )}
+                  </div>
                       </>
                     )
                   })()}
@@ -403,6 +444,40 @@ export function AgentSettings() {
           </div>
         )}
       </div>
+    </div>
+  )
+}
+
+function CronRunHistory({ jobId }: { jobId: string }) {
+  const { t } = useTranslation()
+  const { data, isLoading } = useCronRuns(jobId)
+  const runs = data?.runs ?? []
+
+  if (isLoading) return <p className="text-[11px] text-slate-400 mt-2">{t('common.loading', { defaultValue: 'Loading...' })}</p>
+  if (runs.length === 0) return <p className="text-[11px] text-slate-400 mt-2">{t('cron.noRuns', { defaultValue: 'No run history' })}</p>
+
+  return (
+    <div className="mt-2 space-y-1.5">
+      {runs.map(run => (
+        <div key={run.id} className="flex items-center gap-3 text-[11px] py-1.5 px-2 rounded-lg bg-slate-50/60">
+          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+            run.status === 'ok' ? 'bg-emerald-500' :
+            run.status === 'error' ? 'bg-rose-500' :
+            'bg-amber-500 animate-pulse'
+          }`} />
+          <span className="text-slate-600">{new Date(run.startedAt).toLocaleString()}</span>
+          {run.duration != null && (
+            <span className="text-slate-400">{t('cron.duration', { defaultValue: 'Duration' })}: {run.duration}ms</span>
+          )}
+          <span className={`ml-auto font-medium ${
+            run.status === 'ok' ? 'text-emerald-600' :
+            run.status === 'error' ? 'text-rose-600' :
+            'text-amber-600'
+          }`}>
+            {run.status}
+          </span>
+        </div>
+      ))}
     </div>
   )
 }
@@ -510,12 +585,145 @@ function EditableWorkspaceFile({ agentId, filename }: { agentId: string | undefi
   )
 }
 
-function StatusBadge({ label, ok, accent = false }: { label: string; ok: boolean; accent?: boolean }) {
-  const successClass = accent ? 'text-emerald-700 bg-emerald-50 border-emerald-100' : 'text-slate-700 bg-white/80 border-slate-200/80'
+function OverviewStatus({ agentId }: { agentId: string }) {
+  const { t } = useTranslation()
+  const agentRuns = useGatewayStore(s => s.agentRuns)
+  const runs = agentRuns.filter(r => r.agentId === agentId)
+  const activeRun = runs.find(r => r.status === 'running' || r.status === 'thinking' || r.status === 'tool_call')
+  const lastRun = runs[0]
+
+  let statusText: string
+  let isActive = false
+
+  if (activeRun) {
+    isActive = true
+    if (activeRun.status === 'thinking') {
+      statusText = t('dashboard.thinking')
+    } else if (activeRun.status === 'tool_call') {
+      const lastToolEvent = [...activeRun.events].reverse().find(e => e.type === 'tool_call')
+      const toolName = lastToolEvent && 'toolName' in lastToolEvent ? lastToolEvent.toolName : 'tool'
+      statusText = t('dashboard.calling', { tool: toolName })
+    } else {
+      statusText = t('dashboard.writing')
+    }
+  } else if (lastRun?.endedAt) {
+    const diff = Date.now() - lastRun.endedAt
+    const seconds = Math.floor(diff / 1000)
+    let ago: string
+    if (seconds < 60) ago = '<1m'
+    else if (seconds < 3600) ago = `${Math.floor(seconds / 60)}m`
+    else if (seconds < 86400) ago = `${Math.floor(seconds / 3600)}h`
+    else ago = `${Math.floor(seconds / 86400)}d`
+    statusText = t('dashboard.idleSince', { time: ago })
+  } else {
+    statusText = t('dashboard.idle')
+  }
+
   return (
-    <div className={`rounded-xl border px-3 py-2 text-xs flex items-center justify-between ${ok ? successClass : 'text-slate-500 bg-slate-50/80 border-slate-200/70'}`}>
-      <span className="font-medium">{label}</span>
-      {ok ? <Check className="w-3.5 h-3.5" /> : <X className="w-3.5 h-3.5" />}
+    <div className="rounded-xl border border-slate-200/70 bg-white/55 px-3.5 py-3 flex items-center gap-3">
+      <span className={`w-2 h-2 rounded-full shrink-0 ${
+        isActive ? 'bg-red-400 animate-pulse' : 'bg-slate-300'
+      }`} />
+      <div>
+        <p className="text-xs font-semibold text-slate-700">{t('agentSettings.currentStatus')}</p>
+        <p className="text-xs text-slate-600 mt-0.5">{statusText}</p>
+      </div>
+    </div>
+  )
+}
+
+function OverviewCapabilities({
+  agentId,
+  agent,
+  onNavigate,
+}: {
+  agentId: string | undefined
+  agent: AgentDetail
+  onNavigate: (tab: SettingsTab) => void
+}) {
+  const { t } = useTranslation()
+  const { data: skills } = useAgentSkills(agentId)
+  const { data: memoryData } = useAgentMemory(agentId)
+  const { data: jobs = [] } = useCron()
+
+  const skillCount = (skills?.workspace.length ?? 0) + (skills?.shared.length ?? 0)
+  const memoryCount = memoryData?.logs?.length ?? 0
+  const safeJobs = Array.isArray(jobs) ? jobs : []
+  const cronCount = safeJobs.length
+
+  const cards: Array<{
+    label: string
+    count: number
+    hasCapability: boolean
+    tab: SettingsTab
+    color: string
+  }> = [
+    {
+      label: t('agentSettings.capSkills'),
+      count: skillCount,
+      hasCapability: agent.hasSkills,
+      tab: 'skills',
+      color: skillCount > 0 ? 'border-emerald-200 bg-emerald-50/50 text-emerald-700' : 'border-slate-200/70 bg-slate-50/50 text-slate-400',
+    },
+    {
+      label: t('agentSettings.capMemory'),
+      count: memoryCount,
+      hasCapability: agent.hasMemory,
+      tab: 'memory',
+      color: agent.hasMemory ? 'border-blue-200 bg-blue-50/50 text-blue-700' : 'border-slate-200/70 bg-slate-50/50 text-slate-400',
+    },
+    {
+      label: t('agentSettings.capCron'),
+      count: cronCount,
+      hasCapability: cronCount > 0,
+      tab: 'cron',
+      color: cronCount > 0 ? 'border-amber-200 bg-amber-50/50 text-amber-700' : 'border-slate-200/70 bg-slate-50/50 text-slate-400',
+    },
+  ]
+
+  return (
+    <div className="grid grid-cols-3 gap-3">
+      {cards.map(card => (
+        <button
+          key={card.tab}
+          type="button"
+          onClick={() => onNavigate(card.tab)}
+          className={`rounded-xl border px-3 py-3 text-left cursor-pointer transition-all hover:shadow-sm ${card.color}`}
+        >
+          <p className="text-lg font-bold">{card.hasCapability ? t('agentSettings.capCount', { count: card.count }) : t('agentSettings.capNone')}</p>
+          <p className="text-[11px] mt-0.5 opacity-75">{card.label}</p>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function SoulPreview({ agentId, onNavigate }: { agentId: string | undefined; onNavigate: () => void }) {
+  const { t } = useTranslation()
+  const { data, isLoading } = useWorkspaceFile(agentId, 'SOUL.md')
+
+  if (isLoading) return null
+  if (!data?.content) return null
+
+  const lines = data.content.split('\n')
+  const preview = lines.slice(0, 4).join('\n')
+  const truncated = lines.length > 4
+
+  return (
+    <div className="rounded-xl border border-slate-200/70 bg-white/55 p-3.5 space-y-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-xs font-semibold text-slate-600">SOUL.md</h3>
+        <button
+          type="button"
+          onClick={onNavigate}
+          className="text-[11px] text-red-600 hover:text-red-700 cursor-pointer font-medium"
+        >
+          {t('agentSettings.viewFull')}
+        </button>
+      </div>
+      <pre className="text-xs text-slate-800/80 whitespace-pre-wrap leading-relaxed rounded-xl border border-slate-200/70 bg-white/65 p-3">
+        {preview}{truncated ? '\n…' : ''}
+      </pre>
     </div>
   )
 }

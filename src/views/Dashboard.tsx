@@ -2,10 +2,24 @@ import { useTranslation } from 'react-i18next'
 import { useAgents } from '../hooks/useAgents'
 import { useChannels } from '../hooks/useChannels'
 import { useUsage } from '../hooks/useUsage'
+import { useSystemHealth } from '../hooks/useSystemHealth'
 import { useGatewayStore } from '../store'
 import { Link } from 'react-router-dom'
-import { Bot, Radio, DollarSign, Wifi, WifiOff, Activity, MessageSquare } from 'lucide-react'
+import { useCron } from '../hooks/useCron'
+import { Bot, Radio, DollarSign, Wifi, WifiOff, Clock, Heart, Monitor, Users } from 'lucide-react'
 import { AgentAvatar } from '../components/AgentAvatar'
+
+function formatRelativeTime(timestamp: number): string {
+  const diff = Date.now() - timestamp
+  const seconds = Math.floor(diff / 1000)
+  if (seconds < 60) return '<1m'
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `${minutes}m`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h`
+  const days = Math.floor(hours / 24)
+  return `${days}d`
+}
 
 export function Dashboard() {
   const { t } = useTranslation()
@@ -14,6 +28,8 @@ export function Dashboard() {
   const { data: agents = [] } = useAgents()
   const { data: channels = [] } = useChannels()
   const { data: usage } = useUsage()
+  const { data: healthData } = useSystemHealth()
+  const { data: cronJobs = [] } = useCron()
 
   const connectedChannels = channels.filter(c => c.status === 'connected').length
 
@@ -66,6 +82,50 @@ export function Dashboard() {
         </div>
       </div>
 
+      {healthData && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="metric-card">
+            <div className="flex items-center gap-2 text-xs text-slate-500 mb-1">
+              <Heart className="w-3.5 h-3.5" />
+              {t('dashboard.gatewayHealth')}
+            </div>
+            <div className={`text-lg font-bold ${healthData.ok ? 'text-emerald-600' : 'text-rose-500'}`}>
+              {healthData.ok ? t('dashboard.healthy') : t('dashboard.unhealthy')}
+              {healthData.version && <span className="text-xs text-slate-400 font-normal ml-2">v{healthData.version}</span>}
+            </div>
+          </div>
+
+          <div className="metric-card">
+            <div className="flex items-center gap-2 text-xs text-slate-500 mb-1">
+              <Monitor className="w-3.5 h-3.5" />
+              {t('dashboard.modelProviders')}
+            </div>
+            <div className="flex flex-wrap gap-1.5 mt-1">
+              {(healthData.models?.models ?? []).map((m, i) => (
+                <span key={i} className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
+                  m.available ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
+                }`}>
+                  {m.model || m.provider}
+                </span>
+              ))}
+              {(healthData.models?.models ?? []).length === 0 && (
+                <span className="text-xs text-slate-400">{t('common.unknown')}</span>
+              )}
+            </div>
+          </div>
+
+          <div className="metric-card">
+            <div className="flex items-center gap-2 text-xs text-slate-500 mb-1">
+              <Users className="w-3.5 h-3.5" />
+              {t('dashboard.connectedClients')}
+            </div>
+            <div className="text-lg font-bold text-slate-900">
+              {healthData.presence?.clients?.length ?? 0}
+            </div>
+          </div>
+        </div>
+      )}
+
       <div>
         <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-[0.2em] mb-3">{t('dashboard.activeAgents')}</h2>
         {agents.length === 0 ? (
@@ -79,7 +139,36 @@ export function Dashboard() {
               const runs = agentRuns.filter(r => r.agentId === agent.id)
               const isBusy = runs.some(r => r.status === 'running')
               const lastRun = runs[0]
-              const recentCount = runs.length
+
+              // Compute live activity display
+              const activeRun = runs.find(r => r.status === 'running' || r.status === 'thinking' || r.status === 'tool_call')
+              let statusText = ''
+              let statusAnimated = false
+              if (activeRun) {
+                statusAnimated = true
+                if (activeRun.status === 'thinking') {
+                  statusText = t('dashboard.thinking')
+                } else if (activeRun.status === 'tool_call') {
+                  const lastToolEvent = [...activeRun.events].reverse().find(e => e.type === 'tool_call')
+                  const toolName = lastToolEvent && 'toolName' in lastToolEvent ? lastToolEvent.toolName : 'tool'
+                  statusText = t('dashboard.calling', { tool: toolName })
+                } else {
+                  statusText = t('dashboard.writing')
+                }
+              } else if (lastRun?.endedAt) {
+                statusText = t('dashboard.idleSince', { time: formatRelativeTime(lastRun.endedAt) })
+              } else {
+                statusText = t('dashboard.idle')
+              }
+
+              // Next cron job
+              const nextJob = cronJobs.find(j => j.nextRunAt)
+              const nextCronDisplay = nextJob?.nextRunAt ? (() => {
+                const next = new Date(nextJob.nextRunAt)
+                if (isNaN(next.getTime())) return null
+                const hhmm = `${String(next.getHours()).padStart(2, '0')}:${String(next.getMinutes()).padStart(2, '0')}`
+                return t('dashboard.nextCron', { time: hhmm, summary: '' })
+              })() : null
 
               return (
                 <Link
@@ -109,25 +198,27 @@ export function Dashboard() {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-3 text-[11px] text-slate-500">
-                    {recentCount > 0 && (
-                      <span className="flex items-center gap-1">
-                        <Activity className="w-3 h-3" />
-                        {t(recentCount === 1 ? 'dashboard.recentRun' : 'dashboard.recentRuns', { count: recentCount })}
-                      </span>
-                    )}
-                    {lastRun && (
-                      <span className="flex items-center gap-1">
-                        <MessageSquare className="w-3 h-3" />
-                        {lastRun.status}
-                      </span>
-                    )}
+                  {/* Live activity status */}
+                  <div className="flex items-center gap-2 text-[11px] text-slate-600 mt-1">
+                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                      statusAnimated ? 'bg-red-400 animate-pulse' : 'bg-slate-300'
+                    }`} />
+                    <span className="truncate">{statusText}</span>
                   </div>
 
-                  <div className="flex gap-1.5 mt-3">
+                  {/* Next cron run */}
+                  {nextCronDisplay && (
+                    <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-1">
+                      <Clock className="w-3 h-3 shrink-0" />
+                      <span className="truncate">{nextCronDisplay}</span>
+                    </div>
+                  )}
+
+                  {/* Capability summary */}
+                  <div className="flex items-center gap-2 mt-2">
+                    {agent.hasSkills && <span className="soft-chip bg-emerald-50 text-emerald-700">Skills</span>}
+                    {agent.hasMemory && <span className="soft-chip bg-slate-100 text-slate-600">{t('dashboard.memoryLabel')}</span>}
                     {agent.hasSOUL && <span className="soft-chip bg-red-50 text-red-700">SOUL</span>}
-                    {agent.hasMemory && <span className="soft-chip bg-slate-100 text-slate-600">Memory</span>}
-                    {agent.hasSkills && <span className="soft-chip bg-emerald-100 text-emerald-700">Skills</span>}
                   </div>
                 </Link>
               )
