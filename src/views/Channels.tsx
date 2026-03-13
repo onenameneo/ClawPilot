@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useChannels } from '../hooks/useChannels'
 
 const STATUS_STYLES: Record<string, string> = {
@@ -8,32 +9,33 @@ const STATUS_STYLES: Record<string, string> = {
 }
 
 export function Channels() {
+  const { t } = useTranslation()
   const { data: channels, isLoading, error, refetch } = useChannels()
 
   return (
     <div className="page-wrap">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="page-title">Channels</h1>
-          <p className="page-subtitle mt-1">Messaging pipes and connector health at a glance.</p>
+          <h1 className="page-title">{t('channels.title')}</h1>
+          <p className="page-subtitle mt-1">{t('channels.subtitle')}</p>
         </div>
         <button
           onClick={() => void refetch()}
           className="soft-btn-secondary"
         >
-          Refresh
+          {t('common.refresh')}
         </button>
       </div>
 
-      {isLoading && <p className="text-slate-500 text-sm">Loading channels…</p>}
+      {isLoading && <p className="text-slate-500 text-sm">{t('channels.loading')}</p>}
       {error && (
         <p className="text-rose-500 text-sm">
-          Failed to load channels: {error instanceof Error ? error.message : String(error)}
+          {t('channels.loadFailed', { message: error instanceof Error ? error.message : String(error) })}
         </p>
       )}
 
       {channels && channels.length === 0 && (
-        <p className="text-slate-500 text-sm">No channels configured.</p>
+        <p className="text-slate-500 text-sm">{t('channels.noChannels')}</p>
       )}
 
       {channels && channels.length > 0 && (

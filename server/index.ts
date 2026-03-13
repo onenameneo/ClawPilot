@@ -8,6 +8,7 @@ import { runtimeRoutes } from './routes/runtime.js'
 import { intentRoutes } from './routes/intents.js'
 import { streamRoutes } from './routes/stream.js'
 import { workspaceRoutes } from './routes/workspace.js'
+import { uploadRoutes } from './routes/uploads.js'
 
 const app = new Hono()
 
@@ -21,6 +22,7 @@ app.get('/api/health', (c) => c.json({ ok: true, version: '0.2.0' }))
 // Routes
 app.route('/api/runtime', runtimeRoutes)
 app.route('/api/runtime', streamRoutes)
+app.route('/api/runtime', uploadRoutes)
 app.route('/api/intents', intentRoutes)
 app.route('/api/workspace', workspaceRoutes)
 

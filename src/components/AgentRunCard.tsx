@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { AgentRun } from '../types/openclaw'
 
 const STATUS_BORDER: Record<string, string> = {
@@ -18,13 +19,14 @@ const STATUS_DOT: Record<string, string> = {
 }
 
 export function AgentRunCard({ run }: { run: AgentRun }) {
+  const { t } = useTranslation()
   const [expanded, setExpanded] = useState(
     run.status !== 'complete' && run.status !== 'error'
   )
   const sessionRef = run.sessionKey ?? run.sessionId
   const duration = run.endedAt
     ? `${((run.endedAt - run.startedAt) / 1000).toFixed(1)}s`
-    : 'running…'
+    : t('agentRunCard.running')
   const totalTokens = (run.inputTokens ?? 0) + (run.outputTokens ?? 0)
 
   return (

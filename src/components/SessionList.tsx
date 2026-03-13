@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Archive, RotateCcw } from 'lucide-react'
 import type { Session } from '../types/openclaw'
 
@@ -25,28 +26,10 @@ interface Props {
   onLoadMore?: () => void
 }
 
-function categoryLabel(category: Session['category']): string {
-  if (category === 'task') return '任务'
-  if (category === 'system') return '系统'
-  return '聊天'
-}
-
 function categoryBadgeClass(category: Session['category']): string {
   if (category === 'task') return 'bg-amber-50 text-amber-700 border-amber-200'
   if (category === 'system') return 'bg-slate-100 text-slate-600 border-slate-300'
   return 'bg-emerald-50 text-emerald-700 border-emerald-200'
-}
-
-function formatSessionTime(timestamp: string | undefined): string {
-  if (!timestamp) return '暂无消息'
-  const date = new Date(timestamp)
-  if (Number.isNaN(date.getTime())) return '时间未知'
-  return date.toLocaleString('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
 }
 
 export function SessionList({
@@ -64,24 +47,44 @@ export function SessionList({
   loadingMore = false,
   onLoadMore,
 }: Props) {
+  const { t, i18n } = useTranslation()
   const [search, setSearch] = useState('')
   const filtered = sessions.filter(s =>
     (s.label ?? s.id).toLowerCase().includes(search.toLowerCase())
   )
+
+  function categoryLabel(category: Session['category']): string {
+    if (category === 'task') return t('sessionList.task')
+    if (category === 'system') return t('sessionList.system')
+    return t('sessionList.chat')
+  }
+
+  function formatSessionTime(timestamp: string | undefined): string {
+    if (!timestamp) return t('sessionList.noMessage')
+    const date = new Date(timestamp)
+    if (Number.isNaN(date.getTime())) return t('common.timeUnknown')
+    const locale = i18n.language === 'zh' ? 'zh-CN' : 'en-US'
+    return date.toLocaleString(locale, {
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  }
 
   return (
     <div className="flex flex-col h-full border-r border-slate-200/70 w-80 shrink-0 bg-white/35">
       <div className="p-3 border-b border-slate-200/70">
         <input
           className="soft-input"
-          placeholder="搜索会话…"
+          placeholder={t('sessionList.search')}
           value={search}
           onChange={e => setSearch(e.target.value)}
         />
         <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-slate-100/80 p-1">
           {([
-            { key: 'chat', label: '聊天', count: counts.chat },
-            { key: 'task', label: '任务', count: counts.task },
+            { key: 'chat', label: t('sessionList.chat'), count: counts.chat },
+            { key: 'task', label: t('sessionList.task'), count: counts.task },
           ] as const).map(item => {
             const active = item.key === view
             return (
@@ -109,20 +112,20 @@ export function SessionList({
           })}
         </div>
         <div className="mt-2 flex items-center justify-between rounded-lg border border-slate-200/80 bg-white/70 px-2.5 py-1.5">
-          <span className="text-[11px] text-slate-600">已隐藏 {hiddenCount}</span>
+          <span className="text-[11px] text-slate-600">{t('sessionList.hiddenCount', { count: hiddenCount })}</span>
           <button
             type="button"
             onClick={() => onRestoreHidden?.()}
             disabled={!onRestoreHidden || hiddenCount <= 0}
             className="text-[11px] font-medium text-slate-700 hover:text-slate-900 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            恢复显示
+            {t('sessionList.restore')}
           </button>
         </div>
       </div>
       <div className="flex-1 overflow-y-auto">
         {filtered.length === 0 && (
-          <p className="text-slate-500 text-sm p-4">当前筛选下没有会话。</p>
+          <p className="text-slate-500 text-sm p-4">{t('sessionList.noSessions')}</p>
         )}
         {filtered.map(s => {
           const selected = activeId === s.id || activeId === s.key
@@ -156,13 +159,13 @@ export function SessionList({
                   type="button"
                   onClick={() => onReset(s)}
                   disabled={resettingKey === s.key}
-                  title={s.category === 'chat' ? '重置并隐藏会话' : '隐藏记录'}
+                  title={s.category === 'chat' ? t('sessionList.resetAndHide') : t('sessionList.hideRecord')}
                   className={`absolute bottom-2.5 right-2.5 h-9 w-9 inline-flex items-center justify-center rounded-lg cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 ${
                     selected
                       ? 'text-slate-500 hover:text-red-600 hover:bg-red-100/70'
                       : 'text-slate-500 hover:text-slate-700 hover:bg-white/80'
                   }`}
-                  aria-label={s.category === 'chat' ? '重置并隐藏会话' : '隐藏记录'}
+                  aria-label={s.category === 'chat' ? t('sessionList.resetAndHide') : t('sessionList.hideRecord')}
                 >
                   {s.category === 'chat' ? <RotateCcw className="w-3.5 h-3.5" /> : <Archive className="w-3.5 h-3.5" />}
                 </button>
@@ -178,7 +181,7 @@ export function SessionList({
               disabled={loadingMore || !onLoadMore}
               className="w-full h-10 rounded-lg border border-slate-200 bg-white/70 text-sm text-slate-700 hover:bg-white cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {loadingMore ? '加载中…' : '加载更多'}
+              {loadingMore ? t('sessionList.loadingMore') : t('sessionList.loadMore')}
             </button>
           </div>
         )}

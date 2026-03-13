@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import rehypeHighlight from 'rehype-highlight'
-import { Brain, Wrench, CheckCircle2, AlertCircle, Copy, Check, ChevronDown, MessageSquare } from 'lucide-react'
+import { Brain, Wrench, CheckCircle2, AlertCircle, Copy, Check, ChevronDown, MessageSquare, Paperclip, FileText, Image as ImageIcon } from 'lucide-react'
 import type { SessionTranscript, SessionMessage, ContentBlock, AgentRunEvent } from '../types/openclaw'
 
 /* ── Copy button for code blocks ── */
@@ -67,6 +68,7 @@ function Collapsible({ children, maxHeight = 200, defaultOpen = false }: {
   defaultOpen?: boolean
 }) {
   const [expanded, setExpanded] = useState(defaultOpen)
+  const { t } = useTranslation()
 
   return (
     <div>
@@ -81,7 +83,7 @@ function Collapsible({ children, maxHeight = 200, defaultOpen = false }: {
         className="flex items-center gap-1 text-slate-600 hover:text-slate-700 text-[11px] mt-1 font-medium cursor-pointer"
       >
         <ChevronDown size={12} className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
-        {expanded ? 'Show less' : 'Show more'}
+        {expanded ? t('common.showLess') : t('common.showMore')}
       </button>
     </div>
   )
@@ -90,6 +92,7 @@ function Collapsible({ children, maxHeight = 200, defaultOpen = false }: {
 /* ── Event cards for thinking / tool_call / tool_result ── */
 function ThinkingCard({ text, defaultOpen = false }: { text: string; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen)
+  const { t } = useTranslation()
   return (
     <div className="rounded-lg border border-slate-200/80 bg-slate-50/80 overflow-hidden">
       <button
@@ -97,7 +100,7 @@ function ThinkingCard({ text, defaultOpen = false }: { text: string; defaultOpen
         className="w-full flex items-center gap-2 px-3 py-2 text-left cursor-pointer hover:bg-slate-100/80 transition-colors"
       >
         <Brain size={14} className="text-red-500 shrink-0" strokeWidth={2} />
-        <span className="text-[12px] font-medium text-slate-700">Thinking</span>
+        <span className="text-[12px] font-medium text-slate-700">{t('chat.thinking')}</span>
         <ChevronDown size={13} className={`ml-auto text-slate-400 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
@@ -140,6 +143,7 @@ function ToolCallCard({ name, args, defaultOpen = false }: { name: string; args:
 
 function ToolResultCard({ content, toolName }: { content?: Array<{ type: string; text?: string }>; toolName?: string }) {
   const [open, setOpen] = useState(false)
+  const { t } = useTranslation()
   const text = content?.map(c => c.text ?? '').join('\n') ?? ''
   if (!text) return null
   return (
@@ -149,7 +153,7 @@ function ToolResultCard({ content, toolName }: { content?: Array<{ type: string;
         className="w-full flex items-center gap-2 px-3 py-2 text-left cursor-pointer hover:bg-blue-50 transition-colors"
       >
         <CheckCircle2 size={13} className="text-blue-500 shrink-0" strokeWidth={2} />
-        <span className="text-[12px] font-medium text-blue-700">{toolName ? `Result: ${toolName}` : 'Tool Result'}</span>
+        <span className="text-[12px] font-medium text-blue-700">{toolName ? `Result: ${toolName}` : t('chat.toolResult')}</span>
         <span className="text-[10px] text-blue-400 ml-1">{text.length > 100 ? `${(text.length / 1024).toFixed(1)}KB` : ''}</span>
         <ChevronDown size={13} className={`ml-auto text-blue-400 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
       </button>
@@ -160,6 +164,37 @@ function ToolResultCard({ content, toolName }: { content?: Array<{ type: string;
           </Collapsible>
         </div>
       )}
+    </div>
+  )
+}
+
+function formatBytes(size?: number): string {
+  if (!size || size <= 0) return ''
+  if (size < 1024) return `${size} B`
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function AttachmentBlockView({ block }: { block: Extract<ContentBlock, { type: 'attachment' }> }) {
+  const isImage = block.kind === 'image'
+  return (
+    <div className="rounded-xl border border-slate-200/80 bg-slate-50/85 px-3 py-2">
+      <div className="flex items-center gap-2">
+        {isImage ? <ImageIcon size={14} className="text-slate-500 shrink-0" /> : <FileText size={14} className="text-slate-500 shrink-0" />}
+        <span className="text-xs text-slate-700 font-medium truncate">{block.name}</span>
+        {block.sizeBytes ? <span className="text-[10px] text-slate-500 ml-auto">{formatBytes(block.sizeBytes)}</span> : null}
+      </div>
+      {isImage && block.previewUrl ? (
+        <img
+          src={block.previewUrl}
+          alt={block.name}
+          className="mt-2 max-h-64 max-w-[420px] w-full rounded-lg border border-slate-200/80 object-contain bg-white"
+          loading="lazy"
+        />
+      ) : null}
+      {block.mimeType ? (
+        <p className="text-[10px] text-slate-500 mt-1">{block.mimeType}</p>
+      ) : null}
     </div>
   )
 }
@@ -178,13 +213,18 @@ function ContentBlockView({ block }: { block: ContentBlock }) {
   if (block.type === 'toolResult') {
     return <ToolResultCard content={block.content} />
   }
+  if (block.type === 'attachment') {
+    return <AttachmentBlockView block={block} />
+  }
   return null
 }
 
 /* ── Message bubble ── */
 function MessageBubble({ msg }: { msg: SessionMessage }) {
+  const { t } = useTranslation()
   const isUser = msg.role === 'user'
   const isToolResult = msg.role === 'toolResult' || msg.role === 'tool'
+  const hasAttachment = msg.content.some((block) => block.type === 'attachment')
   const isOptimistic = msg.id.startsWith('optimistic-')
   const [toolOpen, setToolOpen] = useState(false)
   const showContent = !isToolResult || toolOpen
@@ -202,13 +242,14 @@ function MessageBubble({ msg }: { msg: SessionMessage }) {
       >
         {/* Header */}
         <div className="flex items-center gap-2 mb-1.5">
-          <span className={`text-[10px] font-semibold tracking-wide uppercase ${
+          <span className={`text-[10px] font-semibold tracking-wide uppercase flex items-center gap-1 ${
             isUser ? 'text-slate-500' : isToolResult ? 'text-slate-500' : 'text-slate-500'
           }`}>
-            {isUser ? 'You' : isToolResult ? 'Tool' : 'Assistant'}
+            {isUser && hasAttachment ? <Paperclip size={10} /> : null}
+            {isUser ? t('chat.you') : isToolResult ? t('chat.tool') : t('chat.assistant')}
           </span>
           {isOptimistic && (
-            <span className="text-[10px] text-slate-500 italic">sending...</span>
+            <span className="text-[10px] text-slate-500 italic">{t('common.sending')}</span>
           )}
           {msg.model && (
             <span className="text-[10px] text-slate-500 font-mono">{msg.model}</span>
@@ -225,7 +266,7 @@ function MessageBubble({ msg }: { msg: SessionMessage }) {
               className="ml-auto inline-flex items-center gap-1 text-[10px] text-slate-500 hover:text-slate-700 cursor-pointer"
             >
               <ChevronDown size={12} className={`transition-transform duration-200 ${toolOpen ? 'rotate-180' : ''}`} />
-              {toolOpen ? 'Collapse' : 'Expand'}
+              {toolOpen ? t('common.collapse') : t('common.expand')}
             </button>
           )}
         </div>
@@ -239,7 +280,7 @@ function MessageBubble({ msg }: { msg: SessionMessage }) {
           </div>
         ) : (
           <p className="text-[12px] text-slate-500 italic">
-            Tool message collapsed ({msg.content.length} block{msg.content.length > 1 ? 's' : ''})
+            {t('chat.toolCollapsed', { count: msg.content.length })}
           </p>
         )}
       </div>
@@ -249,13 +290,15 @@ function MessageBubble({ msg }: { msg: SessionMessage }) {
 
 /* ── Pulsing status indicator ── */
 function StatusPulse({ label }: { label: string }) {
-  const config: Record<string, { color: string; text: string }> = {
-    thinking: { color: 'bg-slate-500', text: 'Thinking...' },
-    tool_call: { color: 'bg-amber-500', text: 'Using tool...' },
-    generating: { color: 'bg-red-500', text: 'Writing...' },
-    running: { color: 'bg-blue-500', text: 'Processing...' },
+  const { t } = useTranslation()
+  const config: Record<string, { color: string; textKey: string }> = {
+    thinking: { color: 'bg-slate-500', textKey: 'chat.thinking' },
+    tool_call: { color: 'bg-amber-500', textKey: 'chat.usingTool' },
+    generating: { color: 'bg-red-500', textKey: 'chat.writing' },
+    running: { color: 'bg-blue-500', textKey: 'chat.processing' },
   }
-  const { color, text } = config[label] ?? config.running!
+  const { color, textKey } = config[label] ?? config.running!
+  const text = t(textKey)
   return (
     <div className="flex items-center gap-2">
       <span className="relative flex h-2 w-2">
@@ -347,9 +390,11 @@ interface Props {
   liveEvents?: AgentRunEvent[]
   isStreaming?: boolean
   statusLabel?: string
+  floatingComposer?: boolean
 }
 
-export function ChatTranscript({ transcript, liveEvents = [], isStreaming = false, statusLabel = 'idle' }: Props) {
+export function ChatTranscript({ transcript, liveEvents = [], isStreaming = false, statusLabel = 'idle', floatingComposer = false }: Props) {
+  const { t } = useTranslation()
   const scrollRef = useRef<HTMLDivElement>(null)
   const isAtBottomRef = useRef(true)
 
@@ -372,8 +417,8 @@ export function ChatTranscript({ transcript, liveEvents = [], isStreaming = fals
           <div className="w-12 h-12 rounded-2xl bg-red-50 text-slate-500 flex items-center justify-center mx-auto mb-3">
             <MessageSquare className="w-5 h-5" />
           </div>
-          <p className="text-slate-600 text-sm font-medium">No messages yet</p>
-          <p className="text-slate-500 text-xs mt-1">Send a message to start the conversation</p>
+          <p className="text-slate-600 text-sm font-medium">{t('chat.noMessages')}</p>
+          <p className="text-slate-500 text-xs mt-1">{t('chat.startConversation')}</p>
         </div>
       </div>
     )
@@ -383,7 +428,7 @@ export function ChatTranscript({ transcript, liveEvents = [], isStreaming = fals
     <div
       ref={scrollRef}
       onScroll={handleScroll}
-      className="flex-1 overflow-y-auto px-5 py-4 space-y-3"
+      className={`h-full flex-1 overflow-y-auto px-5 pt-4 space-y-3 ${floatingComposer ? 'pb-72 md:pb-80' : 'pb-4'}`}
     >
       {transcript.messages.map(msg => (
         <MessageBubble key={msg.id} msg={msg} />

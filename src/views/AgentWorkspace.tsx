@@ -1,20 +1,22 @@
 import { NavLink, Outlet, useParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAgentDetail } from '../hooks/useAgents'
 import { useGatewayStore } from '../store'
 import { MessageSquare, Activity, Settings } from 'lucide-react'
 import { AgentAvatar } from '../components/AgentAvatar'
 
-const tabs = [
-  { path: '', label: 'Chat', icon: MessageSquare, end: true },
-  { path: 'activity', label: 'Activity', icon: Activity },
-  { path: 'settings', label: 'Settings', icon: Settings },
-]
-
 export function AgentWorkspace() {
+  const { t } = useTranslation()
   const { agentId } = useParams()
   const { data: agent } = useAgentDetail(agentId)
   const agentRuns = useGatewayStore(s => s.agentRuns)
   const isBusy = agentRuns.some(r => r.status === 'running')
+
+  const tabs = [
+    { path: '', label: t('agentWorkspace.chat'), icon: MessageSquare, end: true },
+    { path: 'activity', label: t('agentWorkspace.activity'), icon: Activity },
+    { path: 'settings', label: t('agentWorkspace.settings'), icon: Settings },
+  ]
 
   return (
     <div className="flex flex-col h-full">
@@ -38,7 +40,7 @@ export function AgentWorkspace() {
           </div>
           {isBusy && (
             <span className="ml-auto text-[11px] font-medium text-red-600 bg-red-100 px-2.5 py-1 rounded-full">
-              Active
+              {t('common.active')}
             </span>
           )}
         </div>

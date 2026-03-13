@@ -111,14 +111,118 @@ interface ChatHistoryResponse {
   }>
 }
 
+function estimateDataUrlBytes(dataUrl: string): number | undefined {
+  const comma = dataUrl.indexOf(',')
+  if (comma < 0) return undefined
+  const payload = dataUrl.slice(comma + 1)
+  if (!payload) return 0
+  const padding = payload.endsWith('==') ? 2 : payload.endsWith('=') ? 1 : 0
+  return Math.max(0, Math.floor((payload.length * 3) / 4) - padding)
+}
+
+function parseDataUrlAttachment(dataUrl: string): { mimeType?: string; sizeBytes?: number } {
+  const m = dataUrl.match(/^data:([^;,]+)?(?:;base64)?,/i)
+  const mimeType = m?.[1] ? m[1].trim().toLowerCase() : undefined
+  const sizeBytes = estimateDataUrlBytes(dataUrl)
+  return { mimeType, sizeBytes }
+}
+
+function isManagedUploadUrl(url: string): boolean {
+  const trimmed = url.trim()
+  if (!trimmed) return false
+  if (trimmed.startsWith('data:')) return true
+  if (trimmed.startsWith('/api/runtime/uploads/')) return true
+  return /https?:\/\/[^)\s]+\/api\/runtime\/uploads\/[^)\s]+/i.test(trimmed)
+}
+
+function inferMimeFromName(name: string): string | undefined {
+  const ext = name.split('.').pop()?.toLowerCase()
+  if (!ext) return undefined
+  if (['png'].includes(ext)) return 'image/png'
+  if (['jpg', 'jpeg'].includes(ext)) return 'image/jpeg'
+  if (['gif'].includes(ext)) return 'image/gif'
+  if (['webp'].includes(ext)) return 'image/webp'
+  if (['svg'].includes(ext)) return 'image/svg+xml'
+  if (['txt', 'md', 'markdown'].includes(ext)) return 'text/plain'
+  if (['pdf'].includes(ext)) return 'application/pdf'
+  return undefined
+}
+
+function extractInlineAttachmentsFromText(text: string): { cleanedText: string; attachments: ContentBlock[] } {
+  const attachments: ContentBlock[] = []
+  let cleanedText = text
+
+  const imageRe = /!\[([^\]]*)\]\(([^)]+)\)/gi
+  cleanedText = cleanedText.replace(imageRe, (_, rawName: string, rawUrl: string) => {
+    if (!isManagedUploadUrl(rawUrl)) return _
+    const name = (rawName || 'Image').trim() || 'Image'
+    const { mimeType: parsedMimeType, sizeBytes } = rawUrl.startsWith('data:')
+      ? parseDataUrlAttachment(rawUrl)
+      : { mimeType: inferMimeFromName(name), sizeBytes: undefined }
+    attachments.push({
+      type: 'attachment',
+      kind: 'image',
+      name,
+      mimeType: parsedMimeType,
+      sizeBytes,
+      previewUrl: rawUrl,
+    })
+    return ''
+  })
+
+  const fileRe = /\[([^\]]+)\]\(([^)]+)\)/gi
+  cleanedText = cleanedText.replace(fileRe, (_, rawName: string, rawUrl: string) => {
+    if (!isManagedUploadUrl(rawUrl)) return _
+    const name = (rawName || 'Attachment').trim() || 'Attachment'
+    const { mimeType: parsedMimeType, sizeBytes } = rawUrl.startsWith('data:')
+      ? parseDataUrlAttachment(rawUrl)
+      : { mimeType: inferMimeFromName(name), sizeBytes: undefined }
+    attachments.push({
+      type: 'attachment',
+      kind: 'file',
+      name,
+      mimeType: parsedMimeType,
+      sizeBytes,
+    })
+    return ''
+  })
+
+  cleanedText = cleanedText
+    .replace(/Attached previews:\s*$/gim, '')
+    .replace(/Attached files:\s*$/gim, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+
+  return { cleanedText, attachments }
+}
+
 function normalizeContent(raw: Array<Record<string, unknown>>): ContentBlock[] {
-  return raw.map(block => {
+  return raw.flatMap(block => {
     const t = block.type as string
-    if (t === 'text') return { type: 'text', text: block.text as string }
-    if (t === 'thinking') return { type: 'thinking', thinking: block.thinking as string }
-    if (t === 'toolCall') return { type: 'toolCall', id: block.id as string, name: block.name as string, arguments: block.arguments }
+    if (t === 'text') {
+      const text = block.text as string
+      if (typeof text !== 'string') return []
+      const { cleanedText, attachments } = extractInlineAttachmentsFromText(text)
+      const result: ContentBlock[] = []
+      if (cleanedText) result.push({ type: 'text', text: cleanedText })
+      result.push(...attachments)
+      return result.length > 0 ? result : [{ type: 'text', text }]
+    }
+    if (t === 'thinking') return [{ type: 'thinking', thinking: block.thinking as string }]
+    if (t === 'toolCall') return [{ type: 'toolCall', id: block.id as string, name: block.name as string, arguments: block.arguments }]
+    if (t === 'attachment' || t === 'file' || t === 'image') {
+      const kind = t === 'image' ? 'image' : 'file'
+      return [{
+        type: 'attachment',
+        kind,
+        name: (block.name as string) ?? 'Attachment',
+        mimeType: block.mimeType as string | undefined,
+        sizeBytes: block.sizeBytes as number | undefined,
+        previewUrl: block.previewUrl as string | undefined,
+      }]
+    }
     // toolResult content blocks
-    return { type: 'text', text: block.text as string ?? JSON.stringify(block) }
+    return [{ type: 'text', text: block.text as string ?? JSON.stringify(block) }]
   })
 }
 

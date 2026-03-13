@@ -1,5 +1,6 @@
 // src/App.tsx
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { useEffect, useState } from 'react'
 import { Sidebar } from './components/Sidebar'
 import { ConnectionBadge } from './components/ConnectionBadge'
 import { SSEProvider } from './lib/SSEProvider'
@@ -14,6 +15,12 @@ import { Usage } from './views/Usage'
 import { Settings } from './views/Settings'
 
 export default function App() {
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.localStorage.getItem('claw-manager:sidebar-collapsed') === '1')
+
+  useEffect(() => {
+    window.localStorage.setItem('claw-manager:sidebar-collapsed', sidebarCollapsed ? '1' : '0')
+  }, [sidebarCollapsed])
+
   return (
     <BrowserRouter>
       <SSEProvider>
@@ -23,12 +30,14 @@ export default function App() {
             <div className="absolute top-[32%] -right-20 h-80 w-80 rounded-full bg-red-100/35 blur-3xl" />
             <div className="absolute bottom-0 left-[38%] h-72 w-72 rounded-full bg-slate-200/35 blur-3xl" />
           </div>
-          <div className="relative flex h-full gap-3 md:gap-4 lg:gap-5 overflow-hidden">
-            <div className="panel-card flex flex-col w-[270px] shrink-0 overflow-hidden">
-              <Sidebar />
-              <ConnectionBadge />
+          <div className="app-shell-content">
+            <div
+              className={`panel-card app-sidebar ${sidebarCollapsed ? 'app-sidebar-collapsed' : 'app-sidebar-expanded'}`}
+            >
+              <Sidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(v => !v)} />
+              <ConnectionBadge compact={sidebarCollapsed} />
             </div>
-            <main className="panel-card flex-1 overflow-auto">
+            <main className="panel-card app-main">
               <Routes>
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/agents" element={<AgentList />} />

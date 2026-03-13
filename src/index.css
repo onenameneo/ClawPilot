@@ -69,7 +69,27 @@ body {
 
 @layer components {
   .app-shell {
-    @apply relative h-screen overflow-hidden p-3 md:p-4 lg:p-5;
+    @apply relative min-h-dvh overflow-hidden p-3 md:p-4 lg:p-5;
+  }
+
+  .app-shell-content {
+    @apply relative flex h-[calc(100dvh-1.5rem)] md:h-[calc(100dvh-2rem)] lg:h-[calc(100dvh-2.5rem)] gap-3 md:gap-4 lg:gap-5;
+  }
+
+  .app-sidebar {
+    @apply flex flex-col shrink-0 overflow-hidden transition-[width] duration-300 ease-out;
+  }
+
+  .app-sidebar-expanded {
+    width: 270px;
+  }
+
+  .app-sidebar-collapsed {
+    width: 88px;
+  }
+
+  .app-main {
+    @apply flex-1 overflow-auto;
   }
 
   .glass-surface {
@@ -136,26 +156,38 @@ body {
   }
 
   .soft-btn {
-    @apply inline-flex items-center justify-center rounded-xl px-3.5 py-2 text-sm font-semibold cursor-pointer transition duration-200;
+    @apply inline-flex items-center justify-center rounded-xl px-3.5 py-2 text-sm font-semibold cursor-pointer transition-all duration-200 ease-out;
   }
 
   .soft-btn-primary {
-    @apply inline-flex items-center justify-center rounded-xl px-3.5 py-2 text-sm font-semibold cursor-pointer transition duration-200 text-white;
+    @apply inline-flex items-center justify-center rounded-xl px-3.5 py-2 text-sm font-semibold cursor-pointer transition-all duration-200 ease-out text-white;
     background: linear-gradient(130deg, #dc2626 0%, #ef4444 55%, #f87171 100%);
     box-shadow: 0 10px 22px rgba(220, 38, 38, 0.24);
   }
 
   .soft-btn-primary:hover {
+    transform: translateY(-1px);
     filter: saturate(1.06) brightness(1.02);
+    box-shadow: 0 14px 28px rgba(220, 38, 38, 0.28);
   }
 
   .soft-btn-secondary {
-    @apply inline-flex items-center justify-center rounded-xl px-3.5 py-2 text-sm font-semibold cursor-pointer transition duration-200 text-slate-700 bg-white/70 border border-slate-200/65 hover:bg-white;
+    @apply inline-flex items-center justify-center rounded-xl px-3.5 py-2 text-sm font-semibold cursor-pointer transition-all duration-200 ease-out text-slate-700 bg-white/70 border border-slate-200/65 hover:bg-white;
+  }
+
+  .soft-btn-secondary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 20px rgba(15, 23, 42, 0.08);
   }
 
   .soft-chip {
     @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold;
   }
+}
+
+button:not(:disabled),
+[role='button']:not([aria-disabled='true']) {
+  cursor: pointer;
 }
 
 /* ── Markdown prose inside chat bubbles ── */
@@ -225,6 +257,18 @@ body {
 }
 .chat-markdown a:hover {
   color: #b91c1c;
+}
+
+.chat-markdown img {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  margin: 0.5rem 0;
+  border-radius: 0.75rem;
+  border: 1px solid #e2e8f0;
+  object-fit: contain;
+  background: #fff;
 }
 
 /* Inline code */

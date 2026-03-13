@@ -29,6 +29,10 @@ interface GatewayState {
   // Active session
   activeSessionId: string | null
   setActiveSessionId: (id: string | null) => void
+
+  // Locale
+  locale: 'zh' | 'en'
+  setLocale: (locale: 'zh' | 'en') => void
 }
 
 export const useGatewayStore = create<GatewayState>()(
@@ -58,10 +62,16 @@ export const useGatewayStore = create<GatewayState>()(
 
       activeSessionId: null,
       setActiveSessionId: (activeSessionId) => set({ activeSessionId }),
+
+      locale: 'zh',
+      setLocale: (locale) => {
+        import('i18next').then(({ default: i18n }) => i18n.changeLanguage(locale))
+        set({ locale })
+      },
     }),
     {
       name: 'claw-manager-config',
-      partialize: (state) => ({ config: state.config }),
+      partialize: (state) => ({ config: state.config, locale: state.locale }),
     }
   )
 )

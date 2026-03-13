@@ -56,6 +56,23 @@ export type ContentBlock =
   | { type: 'thinking'; thinking: string }
   | { type: 'toolCall'; id?: string; name: string; arguments: unknown }
   | { type: 'toolResult'; toolCallId?: string; content?: Array<{ type: string; text?: string }> }
+  | {
+    type: 'attachment'
+    name: string
+    mimeType?: string
+    sizeBytes?: number
+    kind?: 'image' | 'file'
+    previewUrl?: string
+  }
+
+export interface ChatSendAttachment {
+  name: string
+  mimeType: string
+  sizeBytes: number
+  kind: 'image' | 'text' | 'binary'
+  dataUrl?: string
+  textContent?: string
+}
 
 export interface SessionMessage {
   id: string

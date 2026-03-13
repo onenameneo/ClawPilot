@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useGatewayStore } from '../../store'
@@ -6,7 +7,7 @@ import { useAgentSessionsByBucket, useSessionTranscript } from '../../hooks/useS
 import { useSessionStream, useStreamStore } from '../../hooks/useSessionStream'
 import { SessionList, type SessionListView } from '../../components/SessionList'
 import { ChatTranscript } from '../../components/ChatTranscript'
-import { ComposeBox } from '../../components/ComposeBox'
+import { ComposeBox, type ComposeSentPayload } from '../../components/ComposeBox'
 import { api } from '../../lib/api'
 import type { Session, SessionTranscript, SessionMessage } from '../../types/openclaw'
 
@@ -58,6 +59,7 @@ function isTaskLike(category: Session['category']): boolean {
 }
 
 export function AgentSessions() {
+  const { t } = useTranslation()
   const { agentId } = useParams()
   const { activeSessionId, setActiveSessionId } = useGatewayStore()
   const qc = useQueryClient()
@@ -199,7 +201,7 @@ export function AgentSessions() {
 
   const handleRestoreHidden = () => {
     if (hiddenCount <= 0) return
-    if (!window.confirm('恢复当前 Agent 下所有已隐藏会话？')) return
+    if (!window.confirm(t('agentSessions.restoreConfirm'))) return
     setHiddenSessions({ keys: [], ids: [] })
     void Promise.all([
       qc.invalidateQueries({ queryKey: ['sessions', 'agent', agentId] }),
@@ -218,10 +220,10 @@ export function AgentSessions() {
     if (resettingSessionKey) return
 
     const isChatSession = session.category === 'chat'
-    const actionLabel = isChatSession ? '重置会话' : '隐藏记录'
+    const actionLabel = isChatSession ? t('agentSessions.resetSession') : t('agentSessions.hideRecord')
     const confirmText = isChatSession
-      ? `重置会话「${session.label ?? session.id}」并从当前列表隐藏？`
-      : `隐藏记录「${session.label ?? session.id}」？该操作仅影响当前列表展示。`
+      ? t('agentSessions.resetConfirm', { label: session.label ?? session.id })
+      : t('agentSessions.hideConfirm', { label: session.label ?? session.id })
 
     if (!window.confirm(confirmText)) return
 
@@ -256,13 +258,13 @@ export function AgentSessions() {
       await Promise.all(invalidations)
     } catch (e) {
       const message = getErrorMessage(e)
-      window.alert(`${actionLabel}失败：${message}`)
+      window.alert(t('agentSessions.actionFailed', { action: actionLabel, message }))
     } finally {
       setResettingSessionKey(null)
     }
   }
 
-  const handleSent = (message: string) => {
+  const handleSent = (payload: ComposeSentPayload) => {
     if (!activeSessionId) return
     const sessionKey = activeSessionId
     const optimisticId = `optimistic-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
@@ -271,7 +273,7 @@ export function AgentSessions() {
       const optimistic: SessionMessage = {
         id: optimisticId,
         role: 'user',
-        content: [{ type: 'text', text: message }],
+        content: payload.contentBlocks,
         timestamp: Date.now(),
       }
       if (!old) {
@@ -291,10 +293,10 @@ export function AgentSessions() {
     }
   }
 
-  if (isLoading) return <div className="page-wrap text-slate-500 text-sm">Loading sessions…</div>
+  if (isLoading) return <div className="page-wrap text-slate-500 text-sm">{t('agentSessions.loadingSessions')}</div>
 
   return (
-    <div className="flex h-full">
+    <div className="flex h-full overflow-hidden">
       <SessionList
         sessions={visibleSessions}
         activeId={activeSessionId}
@@ -313,28 +315,43 @@ export function AgentSessions() {
         loadingMore={isFetchingNextPage}
         onLoadMore={() => void fetchNextPage()}
       />
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {!activeSessionId ? (
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center panel-card px-7 py-8">
-              <p className="text-slate-700 text-sm font-medium">选择一个会话</p>
-              <p className="text-slate-500 text-xs mt-1">当前视图共 {visibleSessions.length} 条（已加载）</p>
+              <p className="text-slate-700 text-sm font-medium">{t('agentSessions.selectSession')}</p>
+              <p className="text-slate-500 text-xs mt-1">{t('agentSessions.sessionCount', { count: visibleSessions.length })}</p>
             </div>
           </div>
         ) : (
           <>
-            {transcriptLoading && !transcript ? (
-              <div className="flex-1 flex items-center justify-center text-slate-500 text-sm">Loading…</div>
-            ) : transcript ? (
-              <ChatTranscript transcript={transcript} liveEvents={liveEvents} isStreaming={isStreaming} statusLabel={statusLabel} />
-            ) : null}
-            {activeSession?.category === 'chat' ? (
-              <ComposeBox sessionKey={activeSessionId} onSent={handleSent} />
-            ) : (
-              <div className="border-t border-slate-200/70 bg-white/40 px-4 py-3 text-xs text-slate-500">
-                当前为任务/系统记录会话，默认只读展示。
-              </div>
-            )}
+            <div className="flex-1 min-h-0 relative overflow-hidden">
+              {transcriptLoading && !transcript ? (
+                <div className="absolute inset-0 flex items-center justify-center text-slate-500 text-sm">{t('common.loading')}</div>
+              ) : transcript ? (
+                <ChatTranscript
+                  transcript={transcript}
+                  liveEvents={liveEvents}
+                  isStreaming={isStreaming}
+                  statusLabel={statusLabel}
+                  floatingComposer={activeSession?.category === 'chat'}
+                />
+              ) : null}
+              {activeSession?.category === 'chat' ? (
+                <div className="absolute inset-x-0 bottom-0 z-20 px-3 pb-3 md:px-4 md:pb-4 pointer-events-none">
+                  <div className="pointer-events-auto w-full max-w-3xl mx-auto">
+                    <ComposeBox sessionKey={activeSessionId} onSent={handleSent} />
+                  </div>
+                </div>
+              ) : (
+                <div className="absolute inset-x-0 bottom-0 z-10 px-4 pb-3">
+                  <div className="rounded-xl border border-slate-200/80 bg-white/70 backdrop-blur-sm px-4 py-3 text-xs text-slate-500">
+                    {t('agentSessions.readonlyHint')}
+                  </div>
+                </div>
+              )}
+              <div className="h-2" />
+            </div>
           </>
         )}
       </div>
