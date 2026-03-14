@@ -6,6 +6,8 @@ const en = {
   'common.saved': 'Saved',
   'common.saveFailed': 'Save failed, please try again later',
   'common.cancel': 'Cancel',
+  'common.confirm': 'Confirm',
+  'common.delete': 'Delete',
   'common.edit': 'Edit',
   'common.refresh': 'Refresh',
   'common.active': 'Active',
@@ -305,6 +307,8 @@ const en = {
   'skills.installLocation': 'Install location',
   'skills.installHint': 'Skills are installed to the managed skills directory via the gateway.',
   'skills.willInstallTo': 'Will install to',
+  'skills.uninstall': 'Uninstall',
+  'skills.uninstallConfirm': 'Are you sure you want to uninstall "{{name}}"?',
 } as const
 
 export default en

@@ -9,6 +9,8 @@ import { SessionList, type SessionListView } from '../../components/SessionList'
 import { ChatTranscript } from '../../components/ChatTranscript'
 import { ComposeBox, type ComposeSentPayload } from '../../components/ComposeBox'
 import { api } from '../../lib/api'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { useToast } from '../../components/Toast'
 import type { Session, SessionTranscript, SessionMessage } from '../../types/openclaw'
 
 interface HiddenSessionsState {
@@ -66,13 +68,15 @@ export function AgentSessions() {
   const [resettingSessionKey, setResettingSessionKey] = useState<string | null>(null)
   const [hiddenSessions, setHiddenSessions] = useState<HiddenSessionsState>({ keys: [], ids: [] })
   const [sessionView, setSessionView] = useState<SessionListView>('chat')
+  const [confirmAction, setConfirmAction] = useState<{ title: string; description: string; onConfirm: () => void | Promise<void>; variant?: 'danger' | 'default' } | null>(null)
+  const { toast } = useToast()
 
   const hiddenStorageKey = useMemo(
-    () => `claw-manager-hidden-sessions:${agentId ?? 'unknown'}`,
+    () => `clawpilot-hidden-sessions:${agentId ?? 'unknown'}`,
     [agentId]
   )
   const viewStorageKey = useMemo(
-    () => `claw-manager-session-view:${agentId ?? 'unknown'}`,
+    () => `clawpilot-session-view:${agentId ?? 'unknown'}`,
     [agentId]
   )
 
@@ -201,12 +205,17 @@ export function AgentSessions() {
 
   const handleRestoreHidden = () => {
     if (hiddenCount <= 0) return
-    if (!window.confirm(t('agentSessions.restoreConfirm'))) return
-    setHiddenSessions({ keys: [], ids: [] })
-    void Promise.all([
-      qc.invalidateQueries({ queryKey: ['sessions', 'agent', agentId] }),
-      qc.invalidateQueries({ queryKey: ['sessions'] }),
-    ])
+    setConfirmAction({
+      title: t('agentSessions.restoreConfirm'),
+      description: '',
+      onConfirm: () => {
+        setHiddenSessions({ keys: [], ids: [] })
+        void Promise.all([
+          qc.invalidateQueries({ queryKey: ['sessions', 'agent', agentId] }),
+          qc.invalidateQueries({ queryKey: ['sessions'] }),
+        ])
+      },
+    })
   }
 
   const resetSessionRemotely = async (session: Session) => {
@@ -216,7 +225,7 @@ export function AgentSessions() {
     })
   }
 
-  const handleResetSession = async (session: Session) => {
+  const handleResetSession = (session: Session) => {
     if (resettingSessionKey) return
 
     const isChatSession = session.category === 'chat'
@@ -225,43 +234,48 @@ export function AgentSessions() {
       ? t('agentSessions.resetConfirm', { label: session.label ?? session.id })
       : t('agentSessions.hideConfirm', { label: session.label ?? session.id })
 
-    if (!window.confirm(confirmText)) return
+    setConfirmAction({
+      title: actionLabel,
+      description: confirmText,
+      variant: 'danger',
+      onConfirm: async () => {
+        setResettingSessionKey(session.key)
+        try {
+          if (isChatSession) {
+            await resetSessionRemotely(session)
+            qc.setQueryData<SessionTranscript>(['session', session.key], {
+              sessionId: session.key,
+              messages: [],
+            })
+          }
 
-    setResettingSessionKey(session.key)
-    try {
-      if (isChatSession) {
-        await resetSessionRemotely(session)
-        qc.setQueryData<SessionTranscript>(['session', session.key], {
-          sessionId: session.key,
-          messages: [],
-        })
-      }
+          const active = normalizeToken(activeSessionId)
+          const sessionKey = normalizeToken(session.key)
+          const sessionId = normalizeToken(session.id)
+          if (active === sessionKey || active === sessionId) {
+            setActiveSessionId(null)
+          }
 
-      const active = normalizeToken(activeSessionId)
-      const sessionKey = normalizeToken(session.key)
-      const sessionId = normalizeToken(session.id)
-      if (active === sessionKey || active === sessionId) {
-        setActiveSessionId(null)
-      }
+          hideSession(session)
 
-      hideSession(session)
+          const invalidations: Array<Promise<unknown>> = [
+            qc.invalidateQueries({ queryKey: ['sessions', 'agent', agentId] }),
+            qc.invalidateQueries({ queryKey: ['sessions'] }),
+          ]
 
-      const invalidations: Array<Promise<unknown>> = [
-        qc.invalidateQueries({ queryKey: ['sessions', 'agent', agentId] }),
-        qc.invalidateQueries({ queryKey: ['sessions'] }),
-      ]
+          if (isChatSession) {
+            invalidations.push(qc.invalidateQueries({ queryKey: ['session', session.key] }))
+          }
 
-      if (isChatSession) {
-        invalidations.push(qc.invalidateQueries({ queryKey: ['session', session.key] }))
-      }
-
-      await Promise.all(invalidations)
-    } catch (e) {
-      const message = getErrorMessage(e)
-      window.alert(t('agentSessions.actionFailed', { action: actionLabel, message }))
-    } finally {
-      setResettingSessionKey(null)
-    }
+          await Promise.all(invalidations)
+        } catch (e) {
+          const message = getErrorMessage(e)
+          toast({ title: t('agentSessions.actionFailed', { action: actionLabel, message }), variant: 'error' })
+        } finally {
+          setResettingSessionKey(null)
+        }
+      },
+    })
   }
 
   const handleSent = (payload: ComposeSentPayload) => {
@@ -355,6 +369,15 @@ export function AgentSessions() {
           </>
         )}
       </div>
+
+      <ConfirmDialog
+        open={!!confirmAction}
+        onOpenChange={open => { if (!open) setConfirmAction(null) }}
+        title={confirmAction?.title ?? ''}
+        description={confirmAction?.description}
+        variant={confirmAction?.variant ?? 'default'}
+        onConfirm={async () => { await confirmAction?.onConfirm() }}
+      />
     </div>
   )
 }

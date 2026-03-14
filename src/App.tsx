@@ -13,17 +13,20 @@ import { AgentSettings } from './views/agent/AgentSettings'
 import { Channels } from './views/Channels'
 import { Usage } from './views/Usage'
 import { Settings } from './views/Settings'
+import { Skills } from './views/Skills'
+import { ToastProvider } from './components/Toast'
 
 export default function App() {
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.localStorage.getItem('claw-manager:sidebar-collapsed') === '1')
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.localStorage.getItem('clawpilot:sidebar-collapsed') === '1')
 
   useEffect(() => {
-    window.localStorage.setItem('claw-manager:sidebar-collapsed', sidebarCollapsed ? '1' : '0')
+    window.localStorage.setItem('clawpilot:sidebar-collapsed', sidebarCollapsed ? '1' : '0')
   }, [sidebarCollapsed])
 
   return (
     <BrowserRouter>
       <SSEProvider>
+        <ToastProvider>
         <div className="app-shell font-body">
           <div className="pointer-events-none absolute inset-0 opacity-80">
             <div className="absolute -top-28 left-[8%] h-72 w-72 rounded-full bg-red-200/35 blur-3xl" />
@@ -48,11 +51,13 @@ export default function App() {
                 </Route>
                 <Route path="/channels" element={<Channels />} />
                 <Route path="/usage" element={<Usage />} />
+                <Route path="/skills" element={<Skills />} />
                 <Route path="/settings" element={<Settings />} />
               </Routes>
             </main>
           </div>
         </div>
+      </ToastProvider>
       </SSEProvider>
     </BrowserRouter>
   )

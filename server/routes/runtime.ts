@@ -122,6 +122,30 @@ runtimeRoutes.get('/usage', async (c) => {
   }
 })
 
+// Enhanced usage with period and cost breakdown
+runtimeRoutes.get('/usage/enhanced', async (c) => {
+  try {
+    const period = c.req.query('period') ?? '7d'
+    const [usageResult, costResult] = await Promise.all([
+      getGateway().call('usage.status'),
+      getGateway().call('usage.cost', { period }).catch(() => null),
+    ])
+    return c.json({ ...(usageResult as Record<string, unknown>), cost: costResult, period })
+  } catch (e) {
+    return c.json({ error: (e as Error).message }, 502)
+  }
+})
+
+// Session-level usage
+runtimeRoutes.get('/usage/sessions', async (c) => {
+  try {
+    const result = await getGateway().call('sessions.usage')
+    return c.json(result)
+  } catch (e) {
+    return c.json({ error: (e as Error).message }, 502)
+  }
+})
+
 // Sessions (all or filtered by agent)
 runtimeRoutes.get('/sessions', async (c) => {
   try {
@@ -203,6 +227,65 @@ runtimeRoutes.get('/transcript/:sessionKey', async (c) => {
     const sessionKey = decodeURIComponent(c.req.param('sessionKey'))
     const limit = Number(c.req.query('limit') ?? 50)
     const result = await getGateway().call('chat.history', { sessionKey, limit })
+    return c.json(result)
+  } catch (e) {
+    return c.json({ error: (e as Error).message }, 502)
+  }
+})
+
+// System health (gateway)
+runtimeRoutes.get('/health', async (c) => {
+  try {
+    const [health, modelsStatus, presence] = await Promise.all([
+      getGateway().call('health').catch(() => ({ ok: false })),
+      getGateway().call('models.status').catch(() => ({ models: [] })),
+      getGateway().call('system-presence').catch(() => ({ clients: [] })),
+    ])
+    return c.json({ ...(health as Record<string, unknown>), models: modelsStatus, presence })
+  } catch (e) {
+    return c.json({ error: (e as Error).message }, 502)
+  }
+})
+
+// Skills status + bins
+runtimeRoutes.get('/skills', async (c) => {
+  try {
+    const [status, bins] = await Promise.all([
+      getGateway().call('skills.status').catch(() => ({ ok: false })),
+      getGateway().call('skills.bins').catch(() => ({ bins: [] })),
+    ])
+    return c.json({ ...(status as Record<string, unknown>), ...(bins as Record<string, unknown>) })
+  } catch (e) {
+    return c.json({ error: (e as Error).message }, 502)
+  }
+})
+
+// Approval policy - get
+runtimeRoutes.get('/approvals/policy', async (c) => {
+  try {
+    const result = await getGateway().call('exec.approvals.get')
+    return c.json(result)
+  } catch (e) {
+    return c.json({ error: (e as Error).message }, 502)
+  }
+})
+
+// Approval policy - set
+runtimeRoutes.post('/approvals/policy', async (c) => {
+  try {
+    const body = await c.req.json()
+    const result = await getGateway().call('exec.approvals.set', body)
+    return c.json(result ?? { ok: true })
+  } catch (e) {
+    return c.json({ error: (e as Error).message }, 502)
+  }
+})
+
+// Cron run history
+runtimeRoutes.get('/cron/:jobId/runs', async (c) => {
+  try {
+    const jobId = c.req.param('jobId')
+    const result = await getGateway().call('cron.runs', { jobId })
     return c.json(result)
   } catch (e) {
     return c.json({ error: (e as Error).message }, 502)

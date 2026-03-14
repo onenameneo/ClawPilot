@@ -2,7 +2,7 @@ import { mkdir, readFile, readdir, stat, unlink, writeFile } from 'node:fs/promi
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
-const UPLOAD_DIR = join(tmpdir(), 'claw-manager-uploads');
+const UPLOAD_DIR = join(tmpdir(), 'clawpilot-uploads');
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 const MAX_ATTACHMENT_DATA_URL_BYTES = 8 * 1024 * 1024;
 const CLEANUP_INTERVAL_MS = 10 * 60 * 1000;

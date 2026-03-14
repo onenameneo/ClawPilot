@@ -6,7 +6,7 @@ import en from './en'
 // Read persisted locale from localStorage (Zustand persist store)
 function getPersistedLocale(): string {
   try {
-    const raw = localStorage.getItem('claw-manager-config')
+    const raw = localStorage.getItem('clawpilot-config')
     if (raw) {
       const parsed = JSON.parse(raw)
       if (parsed?.state?.locale) return parsed.state.locale

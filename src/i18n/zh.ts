@@ -6,6 +6,8 @@ const zh = {
   'common.saved': '已保存',
   'common.saveFailed': '保存失败，请稍后重试',
   'common.cancel': '取消',
+  'common.confirm': '确认',
+  'common.delete': '删除',
   'common.edit': '编辑',
   'common.refresh': '刷新',
   'common.active': '运行中',
@@ -305,6 +307,8 @@ const zh = {
   'skills.installLocation': '安装位置',
   'skills.installHint': '技能通过网关安装到托管技能目录。',
   'skills.willInstallTo': '将安装到',
+  'skills.uninstall': '卸载',
+  'skills.uninstallConfirm': '确定要卸载技能 "{{name}}" 吗？',
 } as const
 
 export default zh

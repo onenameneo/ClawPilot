@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Claw Manager is a full-stack dashboard for monitoring and managing a local OpenClaw gateway. It provides real-time visibility into agents, chat sessions, channels, usage metrics, and workspace management.
+ClawPilot is a full-stack dashboard for monitoring and managing a local OpenClaw gateway. It provides real-time visibility into agents, chat sessions, channels, usage metrics, and workspace management.
 
 **Stack:** React 19 + Vite 7 + TypeScript + TailwindCSS v4 + Zustand + React Query + Hono (backend)
 

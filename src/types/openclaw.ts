@@ -170,3 +170,113 @@ export interface MemoryLog {
   date: string
   path: string
 }
+
+// Enhanced Usage
+export interface UsageCostBreakdown {
+  provider: string
+  displayName: string
+  model?: string
+  inputTokens: number
+  outputTokens: number
+  cacheReadTokens: number
+  cacheWriteTokens: number
+  costUsd: number
+}
+
+export type UsagePeriod = 'today' | '7d' | '30d'
+
+export interface EnhancedUsageSummary {
+  period: UsagePeriod
+  totalInputTokens: number
+  totalOutputTokens: number
+  totalCacheReadTokens: number
+  totalCacheWriteTokens: number
+  totalCostUsd: number
+  byModel: Record<string, UsageCostBreakdown>
+  byAgent: Record<string, { inputTokens: number; outputTokens: number; costUsd: number }>
+  byDay: UsageDay[]
+}
+
+// System Health
+export interface SystemHealth {
+  ok: boolean
+  version?: string
+  uptime?: number
+  models: ModelProviderStatus[]
+  clients: ConnectedClient[]
+}
+
+export interface ModelProviderStatus {
+  provider: string
+  model: string
+  available: boolean
+  error?: string
+}
+
+export interface ConnectedClient {
+  id: string
+  type: string
+  connectedAt?: string
+}
+
+// Config Management
+export interface ConfigSchema {
+  properties: Record<string, ConfigSchemaField>
+  tags?: string[]
+}
+
+export interface ConfigSchemaField {
+  type: 'string' | 'boolean' | 'number' | 'array' | 'object'
+  description?: string
+  default?: unknown
+  enum?: string[]
+  tag?: string
+  ui?: { label?: string; hint?: string; group?: string }
+}
+
+// Agent CRUD
+export interface AgentCreateParams {
+  name: string
+  emoji?: string
+  model?: string
+}
+
+// Skill Management
+export interface SkillDetail {
+  name: string
+  description?: string
+  version?: string
+  enabled: boolean
+  source: 'workspace' | 'shared' | 'installed'
+}
+
+export interface SkillsStatus {
+  ok: boolean
+  count: number
+  bins: SkillDetail[]
+}
+
+// Approval Policy
+export interface ApprovalPolicy {
+  mode: string
+  rules: ApprovalRule[]
+}
+
+export interface ApprovalRule {
+  id: string
+  pattern: string
+  action: 'allow' | 'deny' | 'ask'
+  description?: string
+}
+
+// Cron Run History
+export interface CronRunRecord {
+  id: string
+  jobId: string
+  startedAt: string
+  endedAt?: string
+  duration?: number
+  status: 'ok' | 'error' | 'running'
+  output?: string
+  error?: string
+}

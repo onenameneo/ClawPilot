@@ -1,34 +1,59 @@
-# Claw Manager
+# ClawPilot
 
-A React dashboard for monitoring and managing a local [OpenClaw](https://github.com/openclaw/openclaw) gateway.
+[English](#english) | [中文](#中文)
 
-## Features
+---
 
-- **Overview** — gateway status, active agents, channel count, cost at a glance
-- **Agent Activity** — real-time feed of agent runs with tool calls, thinking, and results
-- **Chat Sessions** — browse session history and send messages directly
-- **Channels** — health status of all configured messaging channels
-- **Cron Jobs** — scheduled task list with run history
-- **Usage & Cost** — token usage charts and model cost breakdown
+## English
 
-## Setup
+A management dashboard for the local [OpenClaw](https://github.com/anthropics/openclaw) gateway, providing a convenient interface to view and handle OpenClaw messages and manage Agents locally.
+
+### Features
+
+- Real-time Agent run status and activity monitoring
+- Browse and manage Chat Sessions
+- Monitor Channel health status
+- View token usage and model cost breakdowns
+- Manage Cron scheduled tasks
+- Workspace file management (SOUL.md, USER.md, etc.)
+
+### Quick Start
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-Open http://localhost:5173, go to **Settings**, and enter your auth token.
+Open http://localhost:5173, enter your auth token in Settings to connect to the local gateway.
 
-Find your token in `~/.openclaw/config.yaml` or by running:
+### Tech Stack
+
+React 19 · Vite 7 · TypeScript · TailwindCSS v4 · Zustand · React Query · Hono
+
+---
+
+## 中文
+
+本地 [OpenClaw](https://github.com/anthropics/openclaw) 网关的管理面板，方便在本地查看和处理 OpenClaw 的消息、管理 Agents。
+
+### 主要功能
+
+- 实时查看 Agent 运行状态和活动
+- 管理和浏览 Chat Sessions
+- 监控 Channel 健康状态
+- 查看 Token 用量和模型成本
+- 管理 Cron 定时任务
+- Workspace 文件管理（SOUL.md、USER.md 等）
+
+### 快速开始
+
 ```bash
-openclaw gateway --verbose
+pnpm install
+pnpm dev
 ```
 
-> Requests are proxied through Vite to avoid CORS — no browser security issues.
-> Default gateway: `http://localhost:18789`
-> Custom gateway: `VITE_OPENCLAW_URL=http://your-host pnpm dev`
+打开 http://localhost:5173，在 Settings 中输入 auth token 即可连接本地网关。
 
-## Stack
+### 技术栈
 
-React 19 · Vite · TypeScript · TailwindCSS v4 · Zustand · React Query · Recharts
+React 19 · Vite 7 · TypeScript · TailwindCSS v4 · Zustand · React Query · Hono

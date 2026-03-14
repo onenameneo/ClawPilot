@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowUp, Image as ImageIcon, LoaderCircle, Paperclip, X } from 'lucide-react'
+import { ArrowUp, Image as ImageIcon, LoaderCircle, Paperclip, Square, X } from 'lucide-react'
 import { intent, uploadFile } from '../lib/api'
+import { useGatewayStore } from '../store'
 import type { ContentBlock } from '../types/openclaw'
 
 type AttachmentStatus = 'uploading' | 'ready' | 'error'
@@ -58,6 +59,8 @@ function formatBytes(size: number): string {
 
 export function ComposeBox({ sessionKey, onSent }: Props) {
   const { t } = useTranslation()
+  const agentRuns = useGatewayStore(s => s.agentRuns)
+  const isAgentRunning = agentRuns.some(r => r.sessionKey === sessionKey && r.status === 'running')
   const [text, setText] = useState('')
   const [attachments, setAttachments] = useState<LocalAttachment[]>([])
   const [sending, setSending] = useState(false)
@@ -307,6 +310,17 @@ export function ComposeBox({ sessionKey, onSent }: Props) {
             }}
             disabled={sending}
           />
+
+          {isAgentRunning && (
+            <button
+              type="button"
+              onClick={() => intent('chat.abort', { sessionKey })}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 transition-colors"
+            >
+              <Square className="w-3 h-3" fill="currentColor" />
+              {t('chat.stop')}
+            </button>
+          )}
 
           <button
             type="button"

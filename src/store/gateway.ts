@@ -70,7 +70,7 @@ export const useGatewayStore = create<GatewayState>()(
       },
     }),
     {
-      name: 'claw-manager-config',
+      name: 'clawpilot-config',
       partialize: (state) => ({ config: state.config, locale: state.locale }),
     }
   )

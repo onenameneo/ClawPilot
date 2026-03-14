@@ -108,7 +108,7 @@ workspaceRoutes.put('/agents/:id/file/:filename', async (c) => {
 
   if (!ALLOWED_WORKSPACE_FILES.has(filename)) return c.json({ error: 'Write failed or file not allowed' }, 400)
 
-  const body = await c.req.json<{ content?: unknown }>().catch(() => ({}))
+  const body = await c.req.json<{ content?: unknown }>().catch(() => ({}) as { content?: unknown })
   const content = typeof body.content === 'string' ? body.content : null
   if (content === null) return c.json({ error: 'content must be a string' }, 400)
 
@@ -157,6 +157,51 @@ workspaceRoutes.get('/agents/:id/skills', async (c) => {
     workspace: workspaceSkills,
     shared: sharedSkills,
   })
+})
+
+// Create agent via gateway
+workspaceRoutes.post('/agents', async (c) => {
+  try {
+    const body = await c.req.json()
+    const result = await getGateway().call('agents.create', body)
+    return c.json(result ?? { ok: true })
+  } catch (e) {
+    return c.json({ error: (e as Error).message }, 502)
+  }
+})
+
+// Update agent via gateway
+workspaceRoutes.patch('/agents/:id', async (c) => {
+  try {
+    const id = c.req.param('id')
+    const body = await c.req.json()
+    const result = await getGateway().call('agents.update', { agentId: id, ...body })
+    return c.json(result ?? { ok: true })
+  } catch (e) {
+    return c.json({ error: (e as Error).message }, 502)
+  }
+})
+
+// Delete agent via gateway
+workspaceRoutes.delete('/agents/:id', async (c) => {
+  try {
+    const id = c.req.param('id')
+    const result = await getGateway().call('agents.delete', { agentId: id })
+    return c.json(result ?? { ok: true })
+  } catch (e) {
+    return c.json({ error: (e as Error).message }, 502)
+  }
+})
+
+// List agent files via gateway
+workspaceRoutes.get('/agents/:id/files', async (c) => {
+  try {
+    const id = c.req.param('id')
+    const result = await getGateway().call('agents.files.list', { agentId: id })
+    return c.json(result)
+  } catch (e) {
+    return c.json({ error: (e as Error).message }, 502)
+  }
 })
 
 // Resolve and stream agent avatar declared in IDENTITY.md

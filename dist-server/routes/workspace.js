@@ -157,6 +157,51 @@ workspaceRoutes.get('/agents/:id/skills', async (c) => {
         shared: sharedSkills,
     });
 });
+// Create agent via gateway
+workspaceRoutes.post('/agents', async (c) => {
+    try {
+        const body = await c.req.json();
+        const result = await getGateway().call('agents.create', body);
+        return c.json(result ?? { ok: true });
+    }
+    catch (e) {
+        return c.json({ error: e.message }, 502);
+    }
+});
+// Update agent via gateway
+workspaceRoutes.patch('/agents/:id', async (c) => {
+    try {
+        const id = c.req.param('id');
+        const body = await c.req.json();
+        const result = await getGateway().call('agents.update', { agentId: id, ...body });
+        return c.json(result ?? { ok: true });
+    }
+    catch (e) {
+        return c.json({ error: e.message }, 502);
+    }
+});
+// Delete agent via gateway
+workspaceRoutes.delete('/agents/:id', async (c) => {
+    try {
+        const id = c.req.param('id');
+        const result = await getGateway().call('agents.delete', { agentId: id });
+        return c.json(result ?? { ok: true });
+    }
+    catch (e) {
+        return c.json({ error: e.message }, 502);
+    }
+});
+// List agent files via gateway
+workspaceRoutes.get('/agents/:id/files', async (c) => {
+    try {
+        const id = c.req.param('id');
+        const result = await getGateway().call('agents.files.list', { agentId: id });
+        return c.json(result);
+    }
+    catch (e) {
+        return c.json({ error: e.message }, 502);
+    }
+});
 // Resolve and stream agent avatar declared in IDENTITY.md
 workspaceRoutes.get('/agents/:id/avatar', async (c) => {
     const agentId = c.req.param('id');

@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAgents } from '../hooks/useAgents'
 import { useGatewayStore } from '../store'
-import { LayoutDashboard, Bot, Radio, BarChart3, Settings, ChevronRight, Zap, ChevronsLeft, ChevronsRight, Languages } from 'lucide-react'
+import { LayoutDashboard, Bot, Radio, BarChart3, Settings, ChevronRight, ChevronsLeft, ChevronsRight, Languages, Puzzle } from 'lucide-react'
 import { AgentAvatar } from './AgentAvatar'
 
 function NavItem({
@@ -64,6 +64,7 @@ export function Sidebar({
   const bottomLinks = [
     { to: '/channels', label: t('sidebar.channels'), icon: Radio },
     { to: '/usage', label: t('sidebar.usage'), icon: BarChart3 },
+    { to: '/skills', label: t('sidebar.skills'), icon: Puzzle },
     { to: '/settings', label: t('sidebar.settings'), icon: Settings },
   ]
 
@@ -74,10 +75,8 @@ export function Sidebar({
       {/* Logo */}
       <div className={`mb-7 ${collapsed ? 'px-0' : 'px-2.5'}`}>
         <div className={`flex items-center ${collapsed ? 'justify-center' : 'gap-2.5'}`}>
-          <div className="w-8 h-8 rounded-xl bg-linear-to-br from-red-600 to-red-500 flex items-center justify-center shadow-md shadow-red-300/30 shrink-0">
-            <Zap className="w-4 h-4 text-white" strokeWidth={2.5} />
-          </div>
-          {!collapsed && <span className="text-[15px] font-heading font-extrabold text-slate-900 tracking-tight">Claw Manager</span>}
+          <img src="/logo.png" alt="ClawPilot" className="w-8 h-8 rounded-xl shrink-0 shadow-md shadow-red-300/30" />
+          {!collapsed && <span className="text-[15px] font-heading font-extrabold text-slate-900 tracking-tight">ClawPilot</span>}
           {!collapsed && (
             <button
               type="button"
@@ -165,7 +164,7 @@ export function Sidebar({
         {bottomLinks.map((link, i) => (
           <React.Fragment key={link.to}>
             <NavItem {...link} collapsed={collapsed} />
-            {i === 1 && (
+            {i === bottomLinks.length - 2 && (
               <button
                 type="button"
                 onClick={toggleLocale}

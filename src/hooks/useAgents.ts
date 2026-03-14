@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/api'
 import type { Agent, AgentDetail } from '../types/openclaw'
 
@@ -45,5 +45,27 @@ export function useWorkspaceFile(agentId: string | undefined, filename: string) 
     queryKey: ['workspace-file', agentId, filename],
     queryFn: () => api<{ filename: string; content: string }>(`/workspace/agents/${agentId}/file/${filename}`),
     enabled: !!agentId,
+  })
+}
+
+export function useCreateAgent() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (params: { name: string; emoji?: string; model?: string }) =>
+      api('/workspace/agents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(params),
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['agents'] }),
+  })
+}
+
+export function useDeleteAgent() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (agentId: string) =>
+      api(`/workspace/agents/${agentId}`, { method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['agents'] }),
   })
 }
