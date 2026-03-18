@@ -1,5 +1,6 @@
 import WebSocket from 'ws';
 import { randomUUID } from 'node:crypto';
+import { loadOrCreateDeviceIdentity, buildDeviceAuthPayload, signPayload, } from './device-identity.js';
 const REQUEST_TIMEOUT = 30_000;
 export class GatewayWsClient {
     url;
@@ -12,10 +13,20 @@ export class GatewayWsClient {
     _status = 'disconnected';
     onStatusChange;
     stopping = false;
+    deviceIdentity = null;
+    connectNonce = null;
     constructor(url, token, opts) {
         this.url = url;
         this.token = token;
         this.onStatusChange = opts?.onStatusChange;
+        // Load or create device identity for secure connections
+        try {
+            this.deviceIdentity = loadOrCreateDeviceIdentity();
+            console.log(`[ws-adapter] Device identity: ${this.deviceIdentity.deviceId.slice(0, 12)}...`);
+        }
+        catch (e) {
+            console.warn('[ws-adapter] Could not load device identity:', e.message);
+        }
     }
     get status() { return this._status; }
     connect() {
@@ -24,9 +35,10 @@ export class GatewayWsClient {
         this.stopping = false;
         this.setStatus('connecting');
         console.log(`[ws-adapter] Connecting to ${this.url}`);
-        // Set origin header to match the gateway host (required by OpenClaw)
-        const gatewayOrigin = this.url.replace(/^ws/, 'http').replace(/\/$/, '');
-        const ws = new WebSocket(this.url, { headers: { origin: gatewayOrigin } });
+        // Do NOT set an origin header — backend clients without browser origin
+        // qualify for shouldSkipBackendSelfPairing() in the gateway, which lets
+        // gateway-client + backend mode + token auth skip device pairing on localhost.
+        const ws = new WebSocket(this.url);
         this.ws = ws;
         ws.on('open', () => {
             this.reconnectDelay = 1000;
@@ -44,6 +56,9 @@ export class GatewayWsClient {
             if (frame.type === 'event') {
                 const evt = parsed;
                 if (evt.event === 'connect.challenge') {
+                    // Extract nonce from challenge
+                    const payload = evt.payload;
+                    this.connectNonce = payload?.nonce ?? null;
                     this.sendConnect();
                     return;
                 }
@@ -117,22 +132,58 @@ export class GatewayWsClient {
         return () => { this.eventHandlers = this.eventHandlers.filter(h => h !== handler); };
     }
     sendConnect() {
+        const clientId = 'gateway-client';
+        const clientMode = 'backend';
+        const role = 'operator';
+        const scopes = ['operator.admin'];
+        const signedAtMs = Date.now();
+        const nonce = this.connectNonce ?? '';
+        // Build device identity block if available
+        let device;
+        if (this.deviceIdentity && nonce) {
+            try {
+                const payload = buildDeviceAuthPayload({
+                    deviceId: this.deviceIdentity.deviceId,
+                    clientId,
+                    clientMode,
+                    role,
+                    scopes,
+                    signedAtMs,
+                    token: this.token,
+                    nonce,
+                });
+                const signature = signPayload(this.deviceIdentity.privateKey, payload);
+                device = {
+                    id: this.deviceIdentity.deviceId,
+                    publicKey: this.deviceIdentity.publicKey,
+                    signature,
+                    signedAt: signedAtMs,
+                    nonce,
+                };
+            }
+            catch (e) {
+                console.warn('[ws-adapter] Device signing failed:', e.message);
+            }
+        }
         const params = {
             minProtocol: 3,
             maxProtocol: 3,
             client: {
-                id: 'webchat',
+                id: clientId,
                 version: '0.2',
                 platform: 'node',
-                mode: 'webchat',
+                mode: clientMode,
             },
-            role: 'operator',
-            scopes: ['operator.admin'],
+            role,
+            scopes,
             auth: { token: this.token },
         };
+        if (device) {
+            params.device = device;
+        }
         this.call('connect', params)
             .then(() => {
-            console.log('[ws-adapter] Connected and authenticated');
+            console.log('[ws-adapter] Connected and authenticated' + (device ? ' (with device identity)' : ''));
             this.setStatus('connected');
         })
             .catch((err) => {
