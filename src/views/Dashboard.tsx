@@ -91,7 +91,7 @@ export function Dashboard() {
             </div>
             <div className={`text-lg font-bold ${healthData.ok ? 'text-emerald-600' : 'text-rose-500'}`}>
               {healthData.ok ? t('dashboard.healthy') : t('dashboard.unhealthy')}
-              {healthData.version && <span className="text-xs text-slate-400 font-normal ml-2">v{healthData.version}</span>}
+              {healthData.defaultAgentId && <span className="text-xs text-slate-400 font-normal ml-2">{healthData.defaultAgentId}</span>}
             </div>
           </div>
 

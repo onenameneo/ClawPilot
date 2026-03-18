@@ -31,7 +31,7 @@ export interface ChannelStatus {
   name: string
   type: string
   status: 'connected' | 'disconnected' | 'error' | 'unknown'
-  lastMessageAt?: string
+  lastMessageAt?: string | undefined
   error?: string
 }
 
@@ -114,6 +114,8 @@ export type AgentRunEvent =
 // Cron
 export interface CronJob {
   id: string
+  name?: string
+  agentId?: string
   schedule: string
   command: string
   lastRunAt?: string
@@ -237,8 +239,9 @@ export interface ConfigSchemaField {
 // Agent CRUD
 export interface AgentCreateParams {
   name: string
+  workspace: string
   emoji?: string
-  model?: string
+  avatar?: string
 }
 
 // Skill Management

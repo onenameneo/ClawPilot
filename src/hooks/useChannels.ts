@@ -2,13 +2,51 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '../lib/api'
 import type { ChannelStatus } from '../types/openclaw'
 
-// Gateway returns { channels: Record<string, obj>, channelOrder: string[], channelMeta: obj[], ... }
+// Gateway channels.status response shape
+interface ChannelAccountSnapshot {
+  accountId: string
+  name?: string
+  enabled?: boolean
+  configured?: boolean
+  linked?: boolean
+  running?: boolean
+  connected?: boolean
+  reconnectAttempts?: number
+  lastError?: string
+  lastConnectedAt?: number
+  lastInboundAt?: number
+  lastOutboundAt?: number
+  busy?: boolean
+  activeRuns?: number
+  mode?: string
+}
+
+interface ChannelUiMetaEntry {
+  id: string
+  label: string
+  detailLabel?: string
+  systemImage?: string
+}
+
 interface ChannelsResponse {
   ts: number
-  channels: Record<string, { status?: string; error?: string }>
   channelOrder: string[]
   channelLabels: Record<string, string>
-  channelMeta: Array<{ id?: string; type?: string; name?: string; status?: string }>
+  channelMeta: ChannelUiMetaEntry[]
+  channels: Record<string, { configured?: boolean; [key: string]: unknown }>
+  channelAccounts?: Record<string, ChannelAccountSnapshot[]>
+  channelDefaultAccountId?: Record<string, string>
+}
+
+function resolveAccountStatus(accounts: ChannelAccountSnapshot[] | undefined): ChannelStatus['status'] {
+  if (!accounts || accounts.length === 0) return 'disconnected'
+  const hasConnected = accounts.some(a => a.connected)
+  if (hasConnected) return 'connected'
+  const hasError = accounts.some(a => a.lastError)
+  if (hasError) return 'error'
+  const hasEnabled = accounts.some(a => a.enabled !== false)
+  if (!hasEnabled) return 'disconnected'
+  return 'disconnected'
 }
 
 export function useChannels() {
@@ -17,17 +55,20 @@ export function useChannels() {
     queryFn: async () => {
       const raw = await api<ChannelsResponse>('/runtime/channels')
 
-      // Normalize to ChannelStatus[]
-      const list: ChannelStatus[] = raw.channelOrder.map(id => {
-        const ch = raw.channels[id] ?? {}
-        const label = raw.channelLabels[id] ?? id
-        const meta = raw.channelMeta.find(m => m.id === id)
+      const list: ChannelStatus[] = (raw.channelOrder ?? []).map(id => {
+        const label = raw.channelLabels?.[id] ?? id
+        const meta = Array.isArray(raw.channelMeta) ? raw.channelMeta.find(m => m.id === id) : undefined
+        const accounts = raw.channelAccounts?.[id]
+        const status = resolveAccountStatus(accounts)
+        const errorAccount = accounts?.find(a => a.lastError)
+
         return {
           id,
-          name: meta?.name ?? label,
-          type: meta?.type ?? 'unknown',
-          status: (ch.status ?? meta?.status ?? 'unknown') as ChannelStatus['status'],
-          error: ch.error,
+          name: meta?.label ?? label,
+          type: id,
+          status,
+          lastMessageAt: undefined,
+          error: errorAccount?.lastError,
         }
       })
       return list
