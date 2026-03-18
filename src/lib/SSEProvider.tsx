@@ -1,6 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { useGatewayStore } from '../store'
+import { useToast } from './toast'
 import type { AgentRun } from '../types/openclaw'
+import { useCron } from '../hooks/useCron'
+import {
+  computeCronNotificationEvents,
+  formatCronNotificationBody,
+  type CronNotificationSnapshot,
+} from './cronNotifications'
 
 type JsonRecord = Record<string, unknown>
 
@@ -94,10 +101,62 @@ function resolveToolName(data: JsonRecord): string {
  */
 export function SSEProvider({ children }: { children: React.ReactNode }) {
   const { setConnectionStatus, upsertAgentRun } = useGatewayStore()
+  const { data: cronJobs = [], isFetched: cronJobsFetched } = useCron()
+  const { toast } = useToast()
+  const toastRef = useRef(toast)
   const esRef = useRef<EventSource | null>(null)
   const streamedTextByRun = useRef<Map<string, string>>(new Map())
+  const cronSnapshotsRef = useRef<Map<string, CronNotificationSnapshot>>(new Map())
+  const cronSnapshotsInitializedRef = useRef(false)
+  const notifiedCronRunsRef = useRef<Set<string>>(new Set())
 
   useEffect(() => {
+    toastRef.current = toast
+  }, [toast])
+
+  useEffect(() => {
+    const streamedTextStore = streamedTextByRun.current
+    // Request browser notification permission
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission()
+    }
+
+    const notifyCronCompletion = (opts: {
+      name?: string
+      agentId?: string
+      command?: string
+      jobId?: string
+      status?: string
+      lastRunAt?: string
+    }) => {
+      const status = opts.status?.trim()
+      const runKey = opts.jobId && opts.lastRunAt ? `${opts.jobId}:${opts.lastRunAt}` : null
+      if (runKey) {
+        if (notifiedCronRunsRef.current.has(runKey)) return
+        notifiedCronRunsRef.current.add(runKey)
+      }
+      const body = formatCronNotificationBody({
+        name: opts.name,
+        agentId: opts.agentId,
+        command: opts.command?.trim() || opts.jobId?.trim() || '定时任务',
+        lastRunAt: opts.lastRunAt,
+      })
+      const isError = status === 'error' || status === 'failed'
+      const title = isError ? '定时任务执行失败' : '定时任务执行完成'
+      toastRef.current({
+        title,
+        description: body,
+        variant: isError ? 'error' : 'success',
+      })
+      notify(title, body)
+    }
+
+    const notify = (title: string, body?: string) => {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(title, { body, icon: '/favicon.ico' })
+      }
+    }
+
     const es = new EventSource('/api/runtime/stream')
     esRef.current = es
 
@@ -350,6 +409,22 @@ export function SSEProvider({ children }: { children: React.ReactNode }) {
     es.addEventListener('agent', onAgent)
     es.addEventListener('chat', onChat)
 
+    // Cron job completion events (synthesized by backend poller)
+    const onCronCompleted = (e: MessageEvent) => {
+      const data = parseRecord(e.data)
+      if (!data) return
+      notifyCronCompletion({
+        name: asString(data.name),
+        agentId: asString(data.agentId),
+        command: asString(data.command),
+        jobId: asString(data.jobId),
+        status: asString(data.status),
+        lastRunAt: asString(data.lastRunAt),
+      })
+    }
+
+    es.addEventListener('cron.completed', onCronCompleted)
+
     es.onerror = () => {
       setConnectionStatus('error')
       // EventSource auto-reconnects
@@ -366,11 +441,43 @@ export function SSEProvider({ children }: { children: React.ReactNode }) {
       }
       es.removeEventListener('agent', onAgent)
       es.removeEventListener('chat', onChat)
+      es.removeEventListener('cron.completed', onCronCompleted)
       es.close()
       esRef.current = null
-      streamedTextByRun.current.clear()
+      streamedTextStore.clear()
     }
   }, [setConnectionStatus, upsertAgentRun])
+
+  useEffect(() => {
+    if (!cronJobsFetched) return
+
+    const { events, nextSnapshots } = computeCronNotificationEvents({
+      jobs: cronJobs,
+      previousSnapshots: cronSnapshotsRef.current,
+      suppressInitialEvents: !cronSnapshotsInitializedRef.current,
+    })
+
+    cronSnapshotsRef.current = nextSnapshots
+    cronSnapshotsInitializedRef.current = true
+
+    for (const event of events) {
+      const runKey = `${event.jobId}:${event.lastRunAt}`
+      if (notifiedCronRunsRef.current.has(runKey)) continue
+      notifiedCronRunsRef.current.add(runKey)
+
+      const isError = event.status === 'error' || event.status === 'failed'
+      const title = isError ? '定时任务执行失败' : '定时任务执行完成'
+      const body = formatCronNotificationBody(event)
+      toast({
+        title,
+        description: body,
+        variant: isError ? 'error' : 'success',
+      })
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(title, { body, icon: '/favicon.ico' })
+      }
+    }
+  }, [cronJobs, cronJobsFetched, toast])
 
   return <>{children}</>
 }
