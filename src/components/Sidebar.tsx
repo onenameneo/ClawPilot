@@ -5,6 +5,7 @@ import { useAgents } from '../hooks/useAgents'
 import { useGatewayStore } from '../store'
 import { LayoutDashboard, Bot, Radio, BarChart3, Settings, ChevronRight, ChevronsLeft, ChevronsRight, Languages, Puzzle } from 'lucide-react'
 import { AgentAvatar } from './AgentAvatar'
+import { getSidebarItemClassName } from './sidebarItemClassNames'
 
 function NavItem({
   to,
@@ -26,13 +27,7 @@ function NavItem({
       aria-label={label}
       title={collapsed ? label : undefined}
       className={({ isActive }) =>
-        `group flex items-center rounded-xl cursor-pointer transition-all duration-200 ${
-          collapsed ? 'justify-center px-2 py-2.5' : 'gap-2.5 px-3 py-2.5 text-[13px]'
-        } ${
-          isActive
-            ? 'bg-red-600 text-white shadow-lg shadow-red-300/30 font-semibold'
-            : 'text-slate-800/65 hover:text-slate-800 hover:bg-white/55'
-        }`
+        getSidebarItemClassName(collapsed, isActive)
       }
     >
       <Icon className="w-[18px] h-[18px] shrink-0 transition-transform duration-200 group-hover:scale-105" strokeWidth={1.75} />
@@ -127,13 +122,7 @@ export function Sidebar({
                   aria-label={agent.name}
                   title={collapsed ? agent.name : undefined}
                   className={({ isActive }) =>
-                    `flex items-center rounded-xl cursor-pointer transition-all duration-200 ${
-                      collapsed ? 'justify-center px-2 py-2.5' : 'gap-2.5 px-3 py-2.5 text-[13px]'
-                    } ${
-                      isActive
-                        ? 'bg-red-600 text-white shadow-lg shadow-red-300/30 font-semibold'
-                        : 'text-slate-800/65 hover:text-slate-800 hover:bg-white/55'
-                    }`
+                    getSidebarItemClassName(collapsed, isActive)
                   }
                 >
                   <div className="relative">
@@ -168,10 +157,9 @@ export function Sidebar({
               <button
                 type="button"
                 onClick={toggleLocale}
+                aria-label={t('lang.tooltip')}
                 title={t('lang.tooltip')}
-                className={`group flex items-center rounded-xl cursor-pointer transition-all duration-200 text-slate-800/65 hover:text-slate-800 hover:bg-white/55 ${
-                  collapsed ? 'justify-center px-2 py-2.5' : 'gap-2.5 px-3 py-2.5 text-[13px]'
-                }`}
+                className={getSidebarItemClassName(collapsed)}
               >
                 <Languages className="w-[18px] h-[18px] shrink-0 transition-transform duration-200 group-hover:scale-105" strokeWidth={1.75} />
                 {!collapsed && t('lang.label')}

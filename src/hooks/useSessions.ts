@@ -1,25 +1,42 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { api } from '../lib/api'
 import type { Session, SessionTranscript, SessionMessage, ContentBlock } from '../types/openclaw'
+import { resolveSessionLabel } from './sessionLabel'
 
-// Gateway returns { sessions: [...], count, defaults, ... }
+// Gateway sessions.list returns SessionsListResult
 interface SessionsResponse {
+  ts?: number
+  path?: string
+  count: number
+  defaults?: {
+    modelProvider?: string | null
+    model?: string | null
+    contextTokens?: number | null
+  }
   sessions: Array<{
     key: string
     sessionId?: string
+    agentId?: string
     displayName?: string
+    derivedTitle?: string
+    label?: string
     kind?: string
     chatType?: string
-    updatedAt?: number
+    updatedAt?: number | null
     model?: string
     modelProvider?: string
     inputTokens?: number
     outputTokens?: number
+    totalTokens?: number
     origin?: { label?: string; provider?: string; surface?: string }
     lastChannel?: string
+    channel?: string
+    spawnedBy?: string
+    thinkingLevel?: string
+    fastMode?: boolean
+    sendPolicy?: string
     category?: Session['category']
   }>
-  count: number
 }
 
 interface AgentSessionsResponse extends SessionsResponse {
@@ -89,9 +106,15 @@ function mapSession(s: SessionsResponse['sessions'][number]): Session {
   return {
     id: s.sessionId ?? s.key,
     key: s.key,
-    label: s.displayName ?? s.origin?.label ?? s.key,
+    label: resolveSessionLabel({
+      key: s.key,
+      displayName: s.displayName,
+      derivedTitle: s.derivedTitle,
+      label: s.label,
+      origin: s.origin,
+    }),
     lastMessageAt: s.updatedAt ? new Date(s.updatedAt).toISOString() : undefined,
-    agentId: resolveAgentIdFromSessionKey(s.key),
+    agentId: (s.agentId?.trim()) || resolveAgentIdFromSessionKey(s.key),
     category: resolveSessionCategory(s),
     kind: s.kind,
     chatType: s.chatType,

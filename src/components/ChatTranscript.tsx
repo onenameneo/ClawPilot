@@ -391,9 +391,26 @@ interface Props {
   isStreaming?: boolean
   statusLabel?: string
   floatingComposer?: boolean
+  floatingReadonlyHint?: boolean
 }
 
-export function ChatTranscript({ transcript, liveEvents = [], isStreaming = false, statusLabel = 'idle', floatingComposer = false }: Props) {
+export function getTranscriptBottomPaddingClass({ floatingComposer = false, floatingReadonlyHint = false }: {
+  floatingComposer?: boolean
+  floatingReadonlyHint?: boolean
+}) {
+  if (floatingComposer) return 'pb-72 md:pb-80'
+  if (floatingReadonlyHint) return 'pb-24 md:pb-28'
+  return 'pb-4'
+}
+
+export function ChatTranscript({
+  transcript,
+  liveEvents = [],
+  isStreaming = false,
+  statusLabel = 'idle',
+  floatingComposer = false,
+  floatingReadonlyHint = false,
+}: Props) {
   const { t } = useTranslation()
   const scrollRef = useRef<HTMLDivElement>(null)
   const isAtBottomRef = useRef(true)
@@ -428,7 +445,7 @@ export function ChatTranscript({ transcript, liveEvents = [], isStreaming = fals
     <div
       ref={scrollRef}
       onScroll={handleScroll}
-      className={`h-full flex-1 overflow-y-auto px-5 pt-4 space-y-3 ${floatingComposer ? 'pb-72 md:pb-80' : 'pb-4'}`}
+      className={`h-full flex-1 overflow-y-auto px-5 pt-4 space-y-3 ${getTranscriptBottomPaddingClass({ floatingComposer, floatingReadonlyHint })}`}
     >
       {transcript.messages.map(msg => (
         <MessageBubble key={msg.id} msg={msg} />

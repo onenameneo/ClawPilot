@@ -10,8 +10,9 @@ import { ChatTranscript } from '../../components/ChatTranscript'
 import { ComposeBox, type ComposeSentPayload } from '../../components/ComposeBox'
 import { api } from '../../lib/api'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
-import { useToast } from '../../components/Toast'
+import { useToast } from '../../lib/toast'
 import type { Session, SessionTranscript, SessionMessage } from '../../types/openclaw'
+import { resolveAgentSessionTarget } from './agentSessionTarget'
 
 interface HiddenSessionsState {
   keys: string[]
@@ -182,8 +183,19 @@ export function AgentSessions() {
     return visibleSessions.find((s) => normalizeToken(s.key) === active || normalizeToken(s.id) === active) ?? null
   }, [activeSessionId, visibleSessions])
 
-  const { data: transcript, isLoading: transcriptLoading } = useSessionTranscript(activeSessionId)
-  useSessionStream(activeSessionId)
+  const sessionTarget = useMemo(
+    () =>
+      resolveAgentSessionTarget({
+        agentId,
+        activeSessionId,
+        activeSession,
+        sessionView,
+      }),
+    [activeSession, activeSessionId, agentId, sessionView]
+  )
+
+  const { data: transcript, isLoading: transcriptLoading } = useSessionTranscript(sessionTarget.sessionKey)
+  useSessionStream(sessionTarget.sessionKey)
   const { liveEvents, isStreaming, statusLabel } = useStreamStore()
 
   useEffect(() => {
@@ -279,8 +291,9 @@ export function AgentSessions() {
   }
 
   const handleSent = (payload: ComposeSentPayload) => {
-    if (!activeSessionId) return
-    const sessionKey = activeSessionId
+    if (!sessionTarget.sessionKey) return
+    const sessionKey = sessionTarget.sessionKey
+    if (!activeSessionId) setActiveSessionId(sessionKey)
     const optimisticId = `optimistic-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
     qc.setQueryData<SessionTranscript>(['session', sessionKey], (old) => {
@@ -330,7 +343,7 @@ export function AgentSessions() {
         onLoadMore={() => void fetchNextPage()}
       />
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {!activeSessionId ? (
+        {!sessionTarget.sessionKey ? (
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center panel-card px-7 py-8">
               <p className="text-slate-700 text-sm font-medium">{t('agentSessions.selectSession')}</p>
@@ -348,13 +361,21 @@ export function AgentSessions() {
                   liveEvents={liveEvents}
                   isStreaming={isStreaming}
                   statusLabel={statusLabel}
-                  floatingComposer={activeSession?.category === 'chat'}
+                  floatingComposer={sessionTarget.category === 'chat'}
+                  floatingReadonlyHint={sessionTarget.category !== 'chat'}
                 />
+              ) : sessionTarget.isDraftMainSession ? (
+                <div className="absolute inset-0 flex items-center justify-center px-6">
+                  <div className="text-center panel-card px-7 py-8 max-w-md">
+                    <p className="text-slate-700 text-sm font-medium">{t('chat.startConversation')}</p>
+                    <p className="text-slate-500 text-xs mt-1">{sessionTarget.sessionKey}</p>
+                  </div>
+                </div>
               ) : null}
-              {activeSession?.category === 'chat' ? (
+              {sessionTarget.category === 'chat' ? (
                 <div className="absolute inset-x-0 bottom-0 z-20 px-3 pb-3 md:px-4 md:pb-4 pointer-events-none">
                   <div className="pointer-events-auto w-full max-w-3xl mx-auto">
-                    <ComposeBox sessionKey={activeSessionId} onSent={handleSent} />
+                    <ComposeBox sessionKey={sessionTarget.sessionKey} onSent={handleSent} />
                   </div>
                 </div>
               ) : (
