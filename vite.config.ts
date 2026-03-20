@@ -16,5 +16,6 @@ export default defineConfig({
         changeOrigin: true,
       },
     },
+    port: 5174
   },
 })

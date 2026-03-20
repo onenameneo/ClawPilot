@@ -80,7 +80,17 @@ export interface SessionMessage {
   content: ContentBlock[]
   timestamp?: number
   model?: string
+  provider?: string
   stopReason?: string
+  toolName?: string
+  usage?: {
+    input?: number
+    output?: number
+    totalTokens?: number
+    cacheRead?: number
+    cacheWrite?: number
+    cost?: { total?: number }
+  }
 }
 
 export interface SessionTranscript {

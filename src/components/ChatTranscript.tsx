@@ -248,12 +248,21 @@ function MessageBubble({ msg }: { msg: SessionMessage }) {
             {isUser && hasAttachment ? <Paperclip size={10} /> : null}
             {isUser ? t('chat.you') : isToolResult ? t('chat.tool') : t('chat.assistant')}
           </span>
+          {isToolResult && msg.toolName && (
+            <span className="text-[10px] text-slate-500 font-mono">{msg.toolName}</span>
+          )}
           {isOptimistic && (
             <span className="text-[10px] text-slate-500 italic">{t('common.sending')}</span>
           )}
           {msg.model && (
-            <span className="text-[10px] text-slate-500 font-mono">{msg.model}</span>
+            <span className="text-[10px] text-slate-500 font-mono">{msg.provider ? `${msg.provider}/${msg.model}` : msg.model}</span>
           )}
+          {msg.usage && (msg.usage.input || msg.usage.output) ? (
+            <span className="text-[10px] text-slate-400 font-mono tabular-nums">
+              {msg.usage.input ? `↑${msg.usage.input}` : ''}{msg.usage.input && msg.usage.output ? ' ' : ''}{msg.usage.output ? `↓${msg.usage.output}` : ''}
+              {msg.usage.cost?.total ? ` · $${msg.usage.cost.total.toFixed(4)}` : ''}
+            </span>
+          ) : null}
           {msg.timestamp && (
             <span className={`text-[10px] text-slate-500 tabular-nums ${isToolResult ? '' : 'ml-auto'}`}>
               {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -312,6 +321,7 @@ function StatusPulse({ label }: { label: string }) {
 
 /* ── Live stream view for active agent runs ── */
 function LiveStreamView({ events, statusLabel }: { events: AgentRunEvent[]; statusLabel: string }) {
+  const { t } = useTranslation()
   const textChunks = events.filter(e => e.type === 'text').map(e => (e as { text: string }).text)
   const streamedText = textChunks.join('')
 
@@ -323,7 +333,7 @@ function LiveStreamView({ events, statusLabel }: { events: AgentRunEvent[]; stat
       <div className="max-w-[90%] bg-white/85 border border-slate-200/70 shadow-sm shadow-slate-200/40 rounded-2xl px-4 py-3">
         {/* Status header */}
         <div className="flex items-center gap-2 mb-2">
-          <span className="text-[10px] font-semibold tracking-wide uppercase text-slate-500">Assistant</span>
+          <span className="text-[10px] font-semibold tracking-wide uppercase text-slate-500">{t('chat.assistant')}</span>
           <StatusPulse label={statusLabel} />
         </div>
 

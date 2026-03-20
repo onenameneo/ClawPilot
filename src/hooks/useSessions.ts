@@ -130,7 +130,20 @@ interface ChatHistoryResponse {
     content: Array<Record<string, unknown>>
     timestamp?: number
     model?: string
+    provider?: string
     stopReason?: string
+    toolName?: string
+    toolCallId?: string
+    isError?: boolean
+    api?: string
+    usage?: {
+      input?: number
+      output?: number
+      totalTokens?: number
+      cacheRead?: number
+      cacheWrite?: number
+      cost?: { total?: number }
+    }
   }>
 }
 
@@ -305,7 +318,10 @@ export function useSessionTranscript(sessionKey: string | null) {
         content: normalizeContent(m.content),
         timestamp: m.timestamp,
         model: m.model,
+        provider: m.provider,
         stopReason: m.stopReason,
+        toolName: m.toolName,
+        usage: m.usage,
       }))
 
       return { sessionId: raw.sessionId ?? sessionKey, messages } satisfies SessionTranscript
